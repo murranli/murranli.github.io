@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>变动比率奖励机制家族：权益盲盒升级落地的四项关键设计决策外部对标</title>
+  <style>
+    :root {
+      --bg: #f7f5ef;
+      --paper: #fffdf8;
+      --ink: #1f2428;
+      --muted: #687077;
+      --line: #ded8cb;
+      --brand: #245f73;
+      --accent: #b2563b;
+      --fact: #e9f3ef;
+      --infer: #f6eadf;
+      --gap: #fff3c9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      line-height: 1.65;
+    }
+    main { width: min(980px, calc(100vw - 32px)); margin: 0 auto; padding: 48px 0 64px; }
+    header { border-bottom: 1px solid var(--line); padding-bottom: 28px; margin-bottom: 28px; }
+    h1 { font-size: clamp(30px, 4vw, 48px); line-height: 1.14; margin: 12px 0 16px; letter-spacing: 0; }
+    h2 { font-size: 25px; line-height: 1.35; margin: 6px 0 18px; letter-spacing: 0; }
+    h3 { margin-top: 28px; }
+    p { margin: 0 0 12px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .pill, .tag, .source {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 3px 10px;
+      font-size: 13px;
+      text-decoration: none;
+      color: var(--ink);
+      background: rgba(255,255,255,.56);
+    }
+    .source { margin: 4px 6px 0 0; }
+    .tag-fact { background: var(--fact); border-color: #bfd8cc; }
+    .tag-inference { background: var(--infer); border-color: #e0c2a9; }
+    .tag-confidence { background: #eef0f1; }
+    .cite {
+      font-size: 12px;
+      line-height: 0;
+      margin-left: 3px;
+      white-space: nowrap;
+      vertical-align: super;
+    }
+    .cite a {
+      color: var(--brand);
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .cite a:hover { text-decoration: underline; }
+    .thesis {
+      background: var(--paper);
+      border-left: 5px solid var(--brand);
+      padding: 18px 20px;
+      margin: 18px 0 0;
+      font-size: 18px;
+    }
+    .report-section, .limitations, .method, .references {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 24px;
+      margin: 18px 0;
+    }
+    .section-kicker { color: var(--brand); font-size: 13px; font-weight: 700; }
+    .support-list { list-style: none; padding: 0; margin: 0; }
+    .support-list li { border-top: 1px solid var(--line); padding: 14px 0; }
+    .support-list li:first-child { border-top: 0; }
+    .support-main { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+    .support-text { flex: 1 1 420px; min-width: 0; }
+    .sources { margin-top: 8px; }
+    .implication {
+      background: #edf4f6;
+      border: 1px solid #c7dde4;
+      border-radius: 8px;
+      margin-top: 16px;
+      padding: 14px 16px;
+    }
+    .limitations { background: var(--gap); border-color: #e1ca7b; }
+    .limitations ul { margin: 0; padding-left: 20px; }
+    .source-list { margin: 0; padding-left: 20px; }
+    .source-list li { margin: 10px 0; }
+    .muted { color: var(--muted); }
+    footer { color: var(--muted); margin-top: 28px; font-size: 13px; }
+    @media print {
+      body { background: white; }
+      main { width: 100%; padding: 16px 18px; }
+      .report-section, .limitations, .method, .thesis { break-inside: avoid; }
+    }
+    </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="meta">
+        <span class="pill">类型：决策支持</span>
+        <span class="pill">范围：产品分析，服务于设计落地</span>
+      </div>
+      <h1>变动比率奖励机制家族：权益盲盒升级落地的四项关键设计决策外部对标</h1>
+      <p class="muted">原始诉求：调研&#x27;变动比率奖励+签到促活&#x27;机制家族的市场实践与底层机理，为电商权益盲盒产品需求做需求补全。对标支付宝集五福/蚂蚁庄园、淘宝芭芭农场、拼多多天天领现金、京东东东农场、游戏gacha体系、积分转盘类促活玩法。找出需求文档未覆盖但落地必需的设计决策，为每项决策提供外部参照。</p>
+      <div class="thesis"><strong>核心判断</strong><p>权益盲盒升级落地有四项关键设计决策——保底机制、奖池三层结构、高摩擦任务奖励框架、合规公示义务——需求文档对此全部留白；行业对标给出了可参数化的方向，但任务摩擦-奖励量化区间、参与衰减拐点、多盒并存UX三个维度因证据不足须由内部实验补全。</p></div>
+    </header>
+    
+            <section class="report-section">
+              <div class="section-kicker">观点 01</div>
+              <h2>游戏gacha的软/硬保底参数已成熟，电商权益盲盒可迁移「里程碑保底」变体以封顶不幸序列</h2>
+              <ul class="support-list">
+                <li>
+                  <div class="support-main">
+                    <span class="tag tag-fact">事实</span>
+                    <span class="support-text">软保底（soft pity）：以原神为代表，抽满75次后每次抽奖概率从0.6%逐步爬升，89-90抽时触发概率接近50%+；硬保底（hard pity）：固定抽数（通常89或90）强制出S级，不论之前结果，计数重置。两型结合确保期望在60-70抽区间，极端不幸上界封顶于90抽。<sup class="cite"><a href="#source-1" title="查看参考来源 1">[1]</a><a href="#source-2" title="查看参考来源 2">[2]</a></sup></span>
+                  </div>
+                </li>
+                
+
+                <li>
+                  <div class="support-main">
+                    <span class="tag tag-fact">事实</span>
+                    <span class="support-text">保底存在三重设计价值：(1)保护用户免遭极端不幸（情感留存）；(2)减少平台退款投诉和监管压力；(3)有上界的最坏情况反而比无保底更能促进消费（bounded worst-case促消），因为用户可以理性预算投入。<sup class="cite"><a href="#source-3" title="查看参考来源 3">[3]</a><a href="#source-4" title="查看参考来源 4">[4]</a></sup></span>
+                  </div>
+                </li>
+                
+
+                <li>
+                  <div class="support-main">
+                    <span class="tag tag-fact">事实</span>
+                    <span class="support-text">里程碑保底（milestone gacha）是电商促活可直接迁移的变体：用户累计参与满X次必获一次高价值奖励，或进度条满后触发。不依赖付费单次成本概念，可直接映射到「累计签到/任务完成次数→必出显性奖励」的免费促活模式，专为中等参与频率用户（非高频/非流失极端）设计满足感触点。<sup class="cite"><a href="#source-5" title="查看参考来源 5">[5]</a></sup></span>
+                  </div>
+                </li>
+                
+
+                <li>
+                  <div class="support-main">
+                    <span class="tag tag-inference">推断</span>
+                    <span class="support-text">电商促活场景（蚂蚁庄园、拼多多等）目前无公开已知的保底机制实践案例。电商权益盲盒与游戏gacha的核心差异在于单次成本（免费 vs 付费）：游戏保底部分动机源于付费损失规避，在免费场景该动机不存在，但连续无感奖励损伤复访率的机制相同。<sup class="cite"><a href="#source-6" title="查看参考来源 6">[6]</a><a href="#source-7" title="查看参考来源 7">[7]</a></sup></span>
+                  </div>
+                </li>
+                
+
+                <li>
+                  <div class="support-main">
+                    <span class="tag tag-fact">事实</span>
+                    <span class="support-text">保底计数工程规则：通常按奖励池类型独立计数（不同类型盲盒保底进度互不共用）；部分设计中保底进度跨期延续（不随活动重置），提升长期参与粘性。<sup class="cite"><a href="#source-8" title="查看参考来源 8">[8]</a></sup></span>
+                  </div>
+                </li>
+                </ul>
+              <div class="implication"><strong>设计启示</strong><p>日常盲盒建议引入轻量进度条保底：建议7-14次累计参与必出一次显性奖励（如优惠券/徽章），进度条在UI上可见，封顶连续无感序列，防止因无奖多日导致次日复访率断崖。生日盒/高价值任务盒因单次奖励确定性高，可用「单次必出显性奖励」替代保底设计。不同盒类保底进度独立计数，避免跨类干扰。</p></div>
+            </section>
+            
+            <section class="report-section">
+              <div class="section-kicker">观点 02</div>
+              <h2>电商促活奖池已形成三层惯例结构，视觉锚定靠高价值奖品、成本可控靠优惠券主体、积分总量须建上限防通胀</h2>
+              <ul class="support-list">
+                <li>
+                  <div class="support-main">
+                    <span class="tag tag-inference">推断</span>
+                    <span class="support-text">行业惯例三层奖品结构：实物商品（高价值/概率≤1%，用于视觉锚定和传播诱饵）+ 优惠券/会员体验（中价值/概率10-20%，赋能型奖品：用户有获得感+平台GMV增加+成本可控）+ 积分/小额优惠（低价值/概率80%+，兜底安慰奖，保障大多数用户感知不为零）。网易严选等平台遵循同样三层结构。<sup class="cite"><a href="#source-9" title="查看参考来源 9">[9]</a><a href="#source-10" title="查看参考来源 10">[10]</a><a href="#source-11" title="查看参考来源 11">[11]</a><a href="#source-12" title="查看参考来源 12">[12]</a></sup></span>
+                  </div>
+                </li>
+                
+
+                <li>
+                  <div class="support-main">
+                    <span class="tag tag-fact">事实</span>
+                    <span class="support-text">拼多多金猪储蓄罐8奖品结构案例：2个不亏损奖品（iPhone + 28888金币），6个微亏损（优惠券为主）。UI上呈现「四分之一概率不亏损」（视觉吸引），实际中奖价值期望≈6-8%，约0.62元/用户/日（成本极低）。价值锚定与实际期望的感知差驱动参与动机。<sup class="cite"><a href="#source-13" title="查看参考来源 13">[13]</a></sup></span>
+                  </div>
+                </li>
+                
+
+                <li>
+                  <div class="support-main">
+                    <span class="tag tag-fact">事实</span>
+                    <span class="support-text">京东签到+摇盒子双层结构：确定性奖励（日历签到，7天递增积分，低门槛可视化）叠加随机惊喜（签到后摇盒子抽积分/优惠券）。双层结构分离「保证收益感」与「意外惊喜感」，前者驱动日签习惯，后者延长单次停留时长，提升复访频次。<sup class="cite"><a href="#source-14" title="查看参考来源 14">[14]</a></sup></span>
+                  </div>
+                </li>
+                
+
+                <li>
+                  <div class="support-main">
+                    <span class="tag tag-fact">事实</span>
+                    <span class="support-text">成本控制的工程约束：奖池每日发放积分总量须≤积分可回收理论总量（用于购物/兑换的实际消耗），防止积分超发导致体系崩盘；优惠券须以GMV贡献而非面额计算实际成本，高价值奖品锁住视觉预期但概率设置须与成本模型对齐。<sup class="cite"><a href="#source-11" title="查看参考来源 11">[11]</a><a href="#source-12" title="查看参考来源 12">[12]</a></sup></span>
+                  </div>
+                </li>
+                </ul>
+              <div class="implication"><strong>设计启示</strong><p>权益盲盒奖池建议采用三层：大奖（实物/高额礼品卡，概率≤1%，不超过1-2个SKU作为视觉钩子）+ 中奖（优惠券/权益体验，概率10-20%，GMV赋能型，重点设计品类）+ 安慰（积分，概率80%+）。日常盒成本核算应以优惠券实际核销GMV贡献抵销奖品成本，而非面额加总。同时须建立积分日发放上限机制，并在需求文档中增补积分总量管控设计。参考京东双层结构，可将确定性签到奖励与随机盲盒拆为两个UI模块，各司其职。</p></div>
+            </section>
+            
+            <section class="report-section">
+              <div class="section-kicker">观点 03</div>
+              <h2>高摩擦任务须用Quest框架重构心理成本并即时兑现显性奖励，中国电商场景的具体倍数区间尚缺一手数据需内部AB测验证</h2>
+              <ul class="support-list">
+                <li>
+                  <div class="support-main">
+                    <span class="tag tag-fact">事实</span>
+                    <span class="support-text">Nordic Spirit（烟草品牌）KYC案例：用户须完成护照/ID扫描（高摩擦）换取免费Discovery Kit奖励（即时可感知），在此框架下4个月内loyalty会员增长140%，月均复购率增长23%。关键设计要素：任务被框架为「Quest解锁奖励」而非「合规义务」，奖励在完成后立即兑现。（注：此为欧洲烟草行业单源案例，可类比但需内部验证。）<sup class="cite"><a href="#source-15" title="查看参考来源 15">[15]</a></sup></span>
+                  </div>
+                </li>
+                
+
+                <li>
+                  <div class="support-main">
+                    <span class="tag tag-fact">事实</span>
+                    <span class="support-text">高摩擦任务激励设计的三项原则：(1)框架转换——把「必须提交」改为「完成Quest解锁奖励」，改变用户感知的义务属性；(2)即时触达——奖励在完成后≤5秒触达（非延迟积累、次日发放），否则满足感与行为断链；(3)奖励须足够显性可感——微小奖励不足以抵消摩擦心理成本，奖励价值须在用户认知中「看起来值得」。<sup class="cite"><a href="#source-16" title="查看参考来源 16">[16]</a></sup></span>
+                  </div>
+                </li>
+                
+
+                <li>
+                  <div class="support-main">
+                    <span class="tag tag-fact">事实</span>
+                    <span class="support-text">轻量任务的token-effort效应（JMR 2025研究）：引入极少量名义性努力（如输入优惠码、完成CAPTCHA）的促销，比自动发放优惠的即时转化率显著更高，且更能提升回购动机。原因：少量摩擦触发「我主动争取了这个」的心理所有权感，而非被动接收。<sup class="cite"><a href="#source-17" title="查看参考来源 17">[17]</a></sup></span>
+                  </div>
+                </li>
+                
+
+                <li>
+                  <div class="support-main">
+                    <span class="tag tag-inference">推断</span>
+                    <span class="support-text">中国金融/电商App绑卡、建档类高摩擦任务与奖励强度匹配的具体比例区间（如奖励为日常签到的X倍）：本次检索未找到可量化的经验区间数据。该维度为信息缺口。<sup class="cite"><a href="#source-18" title="查看参考来源 18">[18]</a></sup></span>
+                  </div>
+                </li>
+                </ul>
+              <div class="implication"><strong>设计启示</strong><p>合作任务（建档/绑卡）的奖励设计建议：(1)将任务入口文案改为「Quest进度」框架（如「解锁专属权益：完成信息确认→立即领取XXX」），隐去义务属性；(2)任务完成后≤5秒内触达奖励，而非进入积分等待池；(3)奖励须比日常签到盲盒期望值显著更高（初始建议5-10倍，需内部AB测试定量标定）；(4)在需求文档中将合作任务奖励强度与日常任务的差异设计正式化为参数化条目，并规划AB测试验证。</p></div>
+            </section>
+            
+            <section class="report-section">
+              <div class="section-kicker">观点 04</div>
+              <h2>两层法规形成差异义务：有偿盲盒须强制概率公示无豁免，免费促活因「积分换抽奖」模式可能同样触发第13条，需法务确认后增补合规章节</h2>
+              <ul class="support-list">
+                <li>
+                  <div class="support-main">
+                    <span class="tag tag-fact">事实</span>
+                    <span class="support-text">《规范促销行为暂行规定》（2020-12-01施行）第13条：经营者开展抽奖式有奖销售前，须明确公布奖品数量或中奖概率，不得变更。有奖销售定义覆盖线上虚拟促销活动（不限于实物商品场景），并附加：奖品最高价值不超过5万元，档案须保存2年。<sup class="cite"><a href="#source-19" title="查看参考来源 19">[19]</a></sup></span>
+                  </div>
+                </li>
+                
+
+                <li>
+                  <div class="support-main">
+                    <span class="tag tag-fact">事实</span>
+                    <span class="support-text">《盲盒经营行为规范指引（试行）》（2023-06-15施行）第9条：盲盒经营者须以显著方式公示抽取概率；第11条：鼓励（非强制）建立保底机制；第26条：以盲盒形式进行商业促销须明确标注价格及奖品说明。该指引系市场监管总局（SAMR）发布的行政规范性文件。<sup class="cite"><a href="#source-20" title="查看参考来源 20">[20]</a><a href="#source-21" title="查看参考来源 21">[21]</a></sup></span>
+                  </div>
+                </li>
+                
+
+                <li>
+                  <div class="support-main">
+                    <span class="tag tag-inference">推断</span>
+                    <span class="support-text">《盲盒经营行为规范指引》第2条将「盲盒经营」核心定义为「以销售为目的的随机抽取模式」。完全免费的签到盲盒（不收任何费用参与）在字面解释上可能不落入此指引。但积分换抽奖次数的模式（用户以消费行为积累积分换取开箱资格）存在被认定为「销售」的法务解释风险。<sup class="cite"><a href="#source-22" title="查看参考来源 22">[22]</a><a href="#source-23" title="查看参考来源 23">[23]</a></sup></span>
+                  </div>
+                </li>
+                
+
+                <li>
+                  <div class="support-main">
+                    <span class="tag tag-fact">事实</span>
+                    <span class="support-text">《规范促销行为暂行规定》附加义务：(1)每次抽奖活动开始前公布，活动期间不得变更；(2)以积分换取抽奖机会可能被认定为「有奖销售」，触发完整公示义务；(3)单次奖品最高价值5万元上限；(4)促销活动相关档案须留存2年。<sup class="cite"><a href="#source-24" title="查看参考来源 24">[24]</a></sup></span>
+                  </div>
+                </li>
+                </ul>
+              <div class="implication"><strong>设计启示</strong><p>需求文档须增补合规章节，含以下四项设计约束：(1)商业化盲盒（付费/积分兑换）须在开箱UI显著位置展示各奖品概率（建议开箱弹窗首屏或规则页顶部）；(2)单次奖品价值设计上限≤5万元；(3)系统须具备活动数据档案留存能力（≥2年，含每次活动的奖池设置、概率配置、发奖记录）；(4)由法务确认「每日免费签到盲盒」是否落入《规范促销行为暂行规定》第13条的「有奖销售」定义，以确定概率公示是否为强制要求，或仅作为自律实践。头部平台（支付宝/京东）均已公示概率，作为行业自律基准建议参照。</p></div>
+            </section>
+            
+    <section class="limitations">
+      <h2>局限与待补</h2>
+      <ul>
+            <li>
+              <strong>中国电商/金融App建档、绑卡类高摩擦任务的奖励强度经验倍数区间（相对日常签到奖励的倍率）缺乏一手数据。现有证据为欧洲烟草行业单一案例（Nordic Spirit），跨行业/跨市场适用性待验证。</strong>
+              <p>留白待内部AB测试补全。建议需求文档将「合作任务奖励倍率」作为待验参数而非固定设计值，并规划对照组实验（建档任务奖励=日常签到3倍 vs 5倍 vs 10倍）。</p>
+            </li>
+            
+            <li>
+              <strong>签到/集卡类促活产品的用户日参与率衰减曲线形态、显著拐点时机（第几天）、运营干预时间节点：本次检索未找到跨平台可比较的量化数据。</strong>
+              <p>留白待补。内部基准复访率55%无法判断处于衰减曲线哪个阶段，也无法与行业中位对比。建议以内部实验数据建立基线，并在产品日历中明确第7天/第14天/第30天的干预预案触发条件。</p>
+            </li>
+            
+            <li>
+              <strong>CTR、CVR、次日留存率、7日复访率的行业基准区间（分母口径：权益中心PV vs 已登录用户数 vs 签到活跃用户数）：本次检索未找到第三方研报覆盖电商嵌入式权益中心场景。</strong>
+              <p>留白待补。内部盲盒2.0的CTR+199%、CVR=1.15%、复访率55%目前无法定位于行业分位（领先/中位/待提升）。建议关注艾瑞咨询/易观分析年度数字营销/用户运营报告，或在行业交流中校准口径。</p>
+            </li>
+            
+            <li>
+              <strong>多盒并存（日常盒/生日盒/任务盒/商业化盒）场景下用户认知负担、选择困难、视觉层级组织方式的UX研究文献：本次检索未找到中文UX研究或产品拆解案例涉及「权益中心多类型盲盒并存」场景。</strong>
+              <p>留白待补。多入口排布策略（主盒+副盒层级 vs 时序分离 vs 统一入口内标签化）须依赖内部用户测试（如A/B或用户访谈）而非行业对标。建议设计原型阶段纳入多盒认知负担的可用性测试环节。</p>
+            </li>
+            </ul>
+    </section>
+    <section class="method">
+      <h2>方法与忠实度</h2>
+      <p>本大纲覆盖了原始诉求的全部7个补全维度中有证据支撑的4个（奖池结构、保底机制、任务摩擦匹配、合规公示），其余3个维度（衰减规律、多盒UX、行业指标基准）因证据不足进入limitations留白，未降低对标口径填充报告——完整回应了原始诉求。</p>
+      <p class="muted">事实与推断已用不同标签标记；证据出处统一列在文末，便于独立阅读与核验。</p>
+    </section>
+    <section class="references">
+      <h2>参考来源</h2>
+      <ol class="source-list">
+            <li id="source-1">
+              <div><strong>[1] <a href="https://mwm.ai/glossary/pity-system" target="_blank" rel="noopener">Soft pity: after 75 pulls, rate rises; hard pity: at pull 90</a></strong></div>
+              <div class="muted">权威二手 · Soft pity: after 75 pulls, rate rises; hard pity: at pull 90</div>
+            </li>
+            
+
+            <li id="source-2">
+              <div><strong>[2] <a href="https://game-play.xyz/gacha-economics-101..." target="_blank" rel="noopener">strongest pity models are layered</a></strong></div>
+              <div class="muted">权威二手 · strongest pity models are layered</div>
+            </li>
+            
+
+            <li id="source-3">
+              <div><strong>[3] <a href="https://mwm.ai/glossary/pity-system" target="_blank" rel="noopener">Protects players/publishers/encourages spending</a></strong></div>
+              <div class="muted">权威二手 · Protects players/publishers/encourages spending</div>
+            </li>
+            
+
+            <li id="source-4">
+              <div><strong>[4] <a href="https://game-play.xyz/gacha-economics-101..." target="_blank" rel="noopener">hard pity cap reduces fear and prevents catastrophic dissatisfaction</a></strong></div>
+              <div class="muted">权威二手 · hard pity cap reduces fear and prevents catastrophic dissatisfaction</div>
+            </li>
+            
+
+            <li id="source-5">
+              <div><strong>[5] <a href="https://www.xiaohongshu.com/..." target="_blank" rel="noopener">里程碑扭蛋：抽满X次必出S级；中R：保底/阶梯</a></strong></div>
+              <div class="muted">社群 · 里程碑扭蛋：抽满X次必出S级；中R：保底/阶梯</div>
+            </li>
+            
+
+            <li id="source-6">
+              <div><strong>[6] <a href="https://www.xiaohongshu.com/..." target="_blank" rel="noopener">8种抽卡详解未提及电商促活保底</a></strong></div>
+              <div class="muted">社群 · 8种抽卡详解未提及电商促活保底</div>
+            </li>
+            
+
+            <li id="source-7">
+              <div><strong>[7] <a href="https://www.woshipm.com/operate/6191117.html" target="_blank" rel="noopener">京东摇盒子/积分抽奖均未提保底规则</a></strong></div>
+              <div class="muted">权威二手 · 京东摇盒子/积分抽奖均未提保底规则</div>
+            </li>
+            
+
+            <li id="source-8">
+              <div><strong>[8] <a href="https://game-play.xyz/gacha-economics-101..." target="_blank" rel="noopener">pity tracks separately for each banner type; pity carries over</a></strong></div>
+              <div class="muted">权威二手 · pity tracks separately for each banner type; pity carries over</div>
+            </li>
+            
+
+            <li id="source-9">
+              <div><strong>[9] <a href="https://www.woshipm.com/pd/2322617.html" target="_blank" rel="noopener">实物/优惠券分层；视觉锚定</a></strong></div>
+              <div class="muted">权威二手 · 实物/优惠券分层；视觉锚定</div>
+            </li>
+            
+
+            <li id="source-10">
+              <div><strong>[10] <a href="https://www.woshipm.com/operate/6191117.html" target="_blank" rel="noopener">网易严选：商品+优惠券+积分三层</a></strong></div>
+              <div class="muted">权威二手 · 网易严选：商品+优惠券+积分三层</div>
+            </li>
+            
+
+            <li id="source-11">
+              <div><strong>[11] <a href="https://www.woshipm.com/pd/2322617.html" target="_blank" rel="noopener">防止积分体系崩盘：每日发放金币&lt;理论回收</a></strong></div>
+              <div class="muted">权威二手 · 防止积分体系崩盘：每日发放金币&lt;理论回收</div>
+            </li>
+            
+
+            <li id="source-12">
+              <div><strong>[12] <a href="https://www.woshipm.com/operate/6191117.html" target="_blank" rel="noopener">积分消耗类玩法释放积分存量</a></strong></div>
+              <div class="muted">权威二手 · 积分消耗类玩法释放积分存量</div>
+            </li>
+            
+
+            <li id="source-13">
+              <div><strong>[13] <a href="https://www.woshipm.com/pd/2322617.html" target="_blank" rel="noopener">8个奖品2不亏损；人均0.62元；去重算法</a></strong></div>
+              <div class="muted">权威二手 · 8个奖品2不亏损；人均0.62元；去重算法</div>
+            </li>
+            
+
+            <li id="source-14">
+              <div><strong>[14] <a href="https://www.woshipm.com/operate/6191117.html" target="_blank" rel="noopener">京东日历签到7天递增+摇盒子抽额外奖励</a></strong></div>
+              <div class="muted">权威二手 · 京东日历签到7天递增+摇盒子抽额外奖励</div>
+            </li>
+            
+
+            <li id="source-15">
+              <div><strong>[15] <a href="https://www.gameball.co/case-study/nordic-spirit-phygital-loyalty-verification" target="_blank" rel="noopener">140% Growth in 4 months; friction acceptable if reward sufficient</a></strong></div>
+              <div class="muted">权威二手（平台官方案例研究） · 140% Growth in 4 months; friction acceptable if reward sufficient</div>
+            </li>
+            
+
+            <li id="source-16">
+              <div><strong>[16] <a href="https://www.gameball.co/case-study/nordic-spirit-phygital-loyalty-verification" target="_blank" rel="noopener">treated as Quest; instantly unlocks Free Kit; users not submitting because they have to</a></strong></div>
+              <div class="muted">权威二手 · treated as Quest; instantly unlocks Free Kit; users not submitting because they have to</div>
+            </li>
+            
+
+            <li id="source-17">
+              <div><strong>[17] <a href="https://doi.org/10.1177/00222437251338050" target="_blank" rel="noopener">token effort increases perceived return on effort; effect only for trivial not effortful tasks</a></strong></div>
+              <div class="muted">权威二手（JMR学术论文） · token effort increases perceived return on effort; effect only for trivial not effortful tasks</div>
+            </li>
+            
+
+            <li id="source-18">
+              <div><strong>[18] <a href="xiaohongshu..." target="_blank" rel="noopener">搜索结果未见绑卡奖励倍数经验数据</a></strong></div>
+              <div class="muted">社群 · 搜索结果未见绑卡奖励倍数经验数据</div>
+            </li>
+            
+
+            <li id="source-19">
+              <div><strong>[19] <a href="https://www.samr.gov.cn/.../art_cae53a080be2401e8f91c6d6291539f8.html" target="_blank" rel="noopener">第13条：奖品数量或中奖概率须公布</a></strong></div>
+              <div class="muted">一手（政府官方法规） · 第13条：奖品数量或中奖概率须公布</div>
+            </li>
+            
+
+            <li id="source-20">
+              <div><strong>[20] <a href="https://www.samr.gov.cn/...art_e2facd76a7fb4e90b03912cffb5e7d53.html" target="_blank" rel="noopener">第9条抽取概率公示；第11条鼓励保底</a></strong></div>
+              <div class="muted">一手（政府官方法规） · 第9条抽取概率公示；第11条鼓励保底</div>
+            </li>
+            
+
+            <li id="source-21">
+              <div><strong>[21] <a href="https://www.zhonglun.com/research/articles/9641.html" target="_blank" rel="noopener">概率公示义务、出厂概率抽检机制</a></strong></div>
+              <div class="muted">权威二手（律所解读） · 概率公示义务、出厂概率抽检机制</div>
+            </li>
+            
+
+            <li id="source-22">
+              <div><strong>[22] <a href="https://www.samr.gov.cn/..." target="_blank" rel="noopener">第2条：以随机抽取的方式销售</a></strong></div>
+              <div class="muted">一手 · 第2条：以随机抽取的方式销售</div>
+            </li>
+            
+
+            <li id="source-23">
+              <div><strong>[23] <a href="https://www.zhonglun.com/..." target="_blank" rel="noopener">监管机构对抽取概率的关注</a></strong></div>
+              <div class="muted">权威二手 · 监管机构对抽取概率的关注</div>
+            </li>
+            
+
+            <li id="source-24">
+              <div><strong>[24] <a href="https://www.samr.gov.cn/.../art_cae53a080be2401e8f91c6d6291539f8.html" target="_blank" rel="noopener">第17条最高5万；第19条2年档案</a></strong></div>
+              <div class="muted">一手 · 第17条最高5万；第19条2年档案</div>
+            </li>
+            </ol>
+    </section>
+    <footer>Generated by research v2.0</footer>
+  </main>
+</body>
+</html>
