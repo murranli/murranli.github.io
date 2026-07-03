@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>权益盲盒升级：四类行动清单（机制家族对标版）</title>
+  <style>
+    :root {
+      --bg: #f7f5ef;
+      --paper: #fffdf8;
+      --ink: #1f2428;
+      --muted: #687077;
+      --line: #ded8cb;
+      --brand: #245f73;
+      --accent: #b2563b;
+      --fact: #e9f3ef;
+      --infer: #f6eadf;
+      --gap: #fff3c9;
+      --ok: #2e7d4f;
+      --mid: #a4791b;
+      --low: #b2563b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      line-height: 1.65;
+    }
+    main { width: min(980px, calc(100vw - 32px)); margin: 0 auto; padding: 48px 0 64px; }
+    header { border-bottom: 1px solid var(--line); padding-bottom: 28px; margin-bottom: 28px; }
+    h1 { font-size: clamp(30px, 4vw, 44px); line-height: 1.14; margin: 12px 0 16px; }
+    h2 { font-size: 24px; line-height: 1.35; margin: 6px 0 14px; }
+    h3 { font-size: 19px; line-height: 1.4; margin: 0; }
+    p { margin: 0 0 12px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .pill, .tag {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      padding: 2px 10px;
+      font-size: 13px;
+      color: var(--ink);
+      background: rgba(255,255,255,.56);
+    }
+    .tag-fact { background: var(--fact); border-color: #bfd8cc; }
+    .tag-inference { background: var(--infer); border-color: #e0c2a9; }
+    .badge {
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      align-self: center;
+    }
+    .badge-high { color: var(--ok); background: #e6f3ec; border: 1px solid #bcdccb; }
+    .badge-medium { color: var(--mid); background: #f8f0dc; border: 1px solid #e3d3a6; }
+    .badge-low { color: var(--low); background: #f9e8e1; border: 1px solid #e6c0af; }
+    .cite { font-size: 12px; line-height: 0; margin-left: 3px; white-space: nowrap; vertical-align: super; }
+    .cite a { color: var(--brand); text-decoration: none; font-weight: 700; }
+    .cite a:hover { text-decoration: underline; }
+    .howto { color: var(--muted); font-size: 14px; margin: 14px 0 0; }
+    .thesis {
+      background: var(--paper);
+      border-left: 5px solid var(--brand);
+      padding: 18px 20px;
+      margin: 18px 0 0;
+      font-size: 18px;
+    }
+    .tldr {
+      background: var(--paper);
+      border: 2px solid var(--brand);
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin: 16px 0 0;
+    }
+    .tldr-kicker { color: var(--brand); font-weight: 800; font-size: 13px; letter-spacing: 1px; }
+    .tldr ul { margin: 8px 0 0; padding-left: 20px; font-size: 16px; }
+    .tldr li { margin: 4px 0; }
+    .terms { margin: 14px 0 0; color: var(--muted); font-size: 14px; }
+    .terms ul { margin: 8px 0 0; padding-left: 20px; }
+    .terms strong { color: var(--ink); }
+    details > summary { cursor: pointer; color: var(--brand); font-size: 14px; font-weight: 600; }
+    details[open] > summary { margin-bottom: 8px; }
+    .report-section, .limitations, .method, .references, .zone {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 24px;
+      margin: 18px 0;
+    }
+    .section-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+    .section-kicker { color: var(--brand); font-size: 13px; font-weight: 700; }
+    .plain { font-size: 16px; margin: 8px 0 10px; }
+    .support-list { list-style: none; padding: 0; margin: 0; }
+    .support-list li { border-top: 1px solid var(--line); padding: 12px 0; }
+    .support-list li:first-child { border-top: 0; }
+    .support-main { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+    .support-text { flex: 1 1 380px; min-width: 0; }
+    .implication {
+      background: #edf4f6;
+      border: 1px solid #c7dde4;
+      border-radius: 8px;
+      margin-top: 14px;
+      padding: 12px 16px;
+    }
+    .zone-head { margin-bottom: 6px; }
+    .zone-kicker { font-size: 15px; font-weight: 800; letter-spacing: .5px; }
+    .zone-desc { color: var(--muted); font-size: 14px; margin: 2px 0 0; }
+    .zone-decide_now { border-top: 5px solid var(--ok); }
+    .zone-validate { border-top: 5px solid var(--mid); }
+    .zone-secure { border-top: 5px solid var(--brand); }
+    .zone-gate { border-top: 5px solid var(--low); background: var(--gap); border-color: #e1ca7b; }
+    .action-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,255,.6);
+      padding: 16px 18px;
+      margin-top: 14px;
+    }
+    .next-action {
+      background: #eef6f0;
+      border: 1px solid #c3dccb;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 10px 0;
+    }
+    .na-label { font-size: 12px; font-weight: 800; color: var(--ok); letter-spacing: 1px; }
+    .na-what { font-size: 16px; font-weight: 600; margin-top: 2px; }
+    .verify { color: var(--muted); font-size: 14px; margin-top: 6px; }
+    .deps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .dep {
+      font-size: 12px;
+      border-radius: 999px;
+      padding: 2px 10px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.7);
+    }
+    .dep-资源 { border-color: #9cbcc9; color: var(--brand); }
+    .dep-证据 { border-color: #bcdccb; color: var(--ok); }
+    .dep-假设 { border-color: #e3d3a6; color: var(--mid); }
+    .dep-合规 { border-color: #e6c0af; color: var(--low); }
+    .gate-list { list-style: none; margin: 0; padding: 0; }
+    .gate-item { border-top: 1px solid #e1ca7b; padding: 10px 0; }
+    .gate-item:first-child { border-top: 0; }
+    .gate-line { font-size: 15px; }
+    .gate-item details { margin-top: 6px; }
+    .limitations { background: var(--gap); border-color: #e1ca7b; }
+    .limitations ul { margin: 0; padding-left: 20px; }
+    .source-list { margin: 0; padding-left: 20px; }
+    .source-list li { margin: 10px 0; }
+    .muted { color: var(--muted); }
+    footer { color: var(--muted); margin-top: 28px; font-size: 13px; }
+    @media print {
+      body { background: white; }
+      main { width: 100%; padding: 16px 18px; }
+      .report-section, .zone, .limitations, .method, .thesis { break-inside: avoid; }
+      details { open: true; }
+    }
+    </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="meta">
+        <span class="pill">类型：需求补全</span>
+        <span class="pill">范围：产品分析，服务于设计落地</span>
+        <span class="pill">形态：行动导向</span>
+      </div>
+      <h1>权益盲盒升级：四类行动清单（机制家族对标版）</h1>
+      <p class="muted">原始诉求：调研&#x27;变动比率奖励+签到促活&#x27;机制家族，为电商权益盲盒升级需求做需求补全，为每项设计决策提供外部参照与达成依赖。</p>
+      <div class="tldr"><div class="tldr-kicker">30 秒看懂</div><ul><li>奖池按&#x27;大奖引流+优惠券做主体+积分兜底&#x27;三层来搭，行业已是成熟惯例，可以直接开工。</li><li>&#x27;抽多少次必得好奖&#x27;的保底阈值和&#x27;绑卡给几倍奖励&#x27;，行业没有现成答案，要用小流量实验试出来。</li><li>两件合规的事必须先办：付费盲盒必须公示中奖概率；&#x27;积分换抽奖&#x27;可能被认定为有奖销售，先让法务确认。</li></ul></div>
+      <div class="thesis"><strong>核心判断</strong><p>升级落地有四项关键设计决策——奖池三层结构现在就能定；保底参数与高摩擦任务奖励倍率须AB验证；积分上限依赖数据资源承诺；两条合规义务是不能绕过的门槛。</p></div>
+      <details class="terms"><summary>名词解释（3 个，点开查看）</summary><ul><li><strong>保底机制</strong>：抽了很多次都没中大奖时，系统保证再抽 N 次内必中的兜底规则</li><li><strong>变动比率奖励</strong>：奖励什么时候来、来多大不固定——正是这种&#x27;不确定&#x27;让人上瘾</li><li><strong>AB 测试</strong>：把用户分成两组各用一个方案，用数据决定哪个更好</li></ul></details>
+      <p class="howto">怎么读：先看「30 秒看懂」，再按分区顺序读：第 1 区可以直接开工，第 2 区先做验证，第 3 区去找资源方，第 4 区是不能绕过的门槛。每张卡片的「下一步」就是行动建议；想核验就点开「查看依据」。</p>
+    </header>
+    
+            <section class="zone zone-decide_now">
+              <div class="zone-head">
+                <div class="zone-kicker">第 1 区 · 现在就能定</div>
+                <p class="zone-desc">依据已经足够，直接进方案。</p>
+              </div>
+              
+        <div class="action-card">
+          <div class="section-head">
+            <h3>奖池采用三层结构：高价值奖品做视觉锚定、优惠券做成本主体、积分做兜底</h3>
+            <span class="badge badge-high" title="按本节最薄弱的一条依据评定">依据充分</span>
+          </div>
+          <p class="plain">别人家的奖池都是&#x27;一个大奖吸引你来，大部分时候给你优惠券，最差也给点积分&#x27;——这个结构可以直接抄。</p>
+          <div class="next-action"><div class="na-label">下一步</div><div class="na-what">按&#x27;大奖概率≤1% + 优惠券 10-20% + 积分 80%+&#x27;搭建奖池配置模型，写入 PRD</div><div class="verify">怎么确认做对了：上线后监测：大奖核销率、优惠券带动 GMV、日均积分发放成本三项对照预算</div><div class="deps"><span class="dep dep-证据">证据依赖 · 拼多多/京东/网易严选三个同构案例交叉验证</span></div></div>
+          <details class="evidence"><summary>查看依据（2 条：事实 2 · 推断 0）</summary><ul class="support-list">
+            <li>
+              <div class="support-main">
+                <span class="tag tag-fact">事实</span>
+                <span class="badge badge-high" title="按本节最薄弱的一条依据评定">依据充分</span>
+                <span class="support-text">拼多多金猪储蓄罐采用 8 档奖池，实际成本约 0.62 元/用户/日<sup class="cite"><a href="#source-1" title="查看参考来源 1">[1]</a></sup></span>
+              </div>
+            </li>
+            
+
+            <li>
+              <div class="support-main">
+                <span class="tag tag-fact">事实</span>
+                <span class="badge badge-high" title="按本节最薄弱的一条依据评定">依据充分</span>
+                <span class="support-text">京东采用&#x27;确定性签到+随机盲盒&#x27;双层分离结构<sup class="cite"><a href="#source-2" title="查看参考来源 2">[2]</a></sup></span>
+              </div>
+            </li>
+            </ul></details>
+        </div>
+        
+            </section>
+            
+            <section class="zone zone-validate">
+              <div class="zone-head">
+                <div class="zone-kicker">第 2 区 · 验证后再定</div>
+                <p class="zone-desc">方向可信但依据不足，先小规模验证再放大。</p>
+              </div>
+              
+        <div class="action-card">
+          <div class="section-head">
+            <h3>日常盲盒引入 7-14 次累计必出显性奖励的里程碑保底，并配进度条 UI</h3>
+            <span class="badge badge-medium" title="按本节最薄弱的一条依据评定">依据一般</span>
+          </div>
+          <p class="plain">游戏行业早就证明：告诉用户&#x27;再抽几次必中&#x27;，他们更愿意坚持。但具体&#x27;几次&#x27;合适，电商场景没人验证过。</p>
+          <div class="next-action"><div class="na-label">下一步</div><div class="na-what">设计保底阈值 AB 实验：进度条保底组 vs 无保底组，观测次日复访率与连续签到深度</div><div class="verify">怎么确认做对了：AB 测试显著性达标后，把胜出阈值写入正式配置</div><div class="deps"><span class="dep dep-假设">假设依赖 · 7-14 次阈值由 gacha 类比推算，未在中国电商场景验证</span><span class="dep dep-资源">资源依赖 · 进度条 UI 组件研发排期</span></div></div>
+          <details class="evidence"><summary>查看依据（2 条：事实 1 · 推断 1）</summary><ul class="support-list">
+            <li>
+              <div class="support-main">
+                <span class="tag tag-fact">事实</span>
+                <span class="badge badge-high" title="按本节最薄弱的一条依据评定">依据充分</span>
+                <span class="support-text">gacha 软保底（75 抽起概率爬升）+ 硬保底（90 抽必出）为成熟参数体系<sup class="cite"><a href="#source-3" title="查看参考来源 3">[3]</a><a href="#source-4" title="查看参考来源 4">[4]</a></sup></span>
+              </div>
+            </li>
+            
+
+            <li>
+              <div class="support-main">
+                <span class="tag tag-inference">推断</span>
+                <span class="badge badge-medium" title="按本节最薄弱的一条依据评定">依据一般</span>
+                <span class="support-text">电商促活场景可迁移&#x27;里程碑保底&#x27;变体（累计 X 次必出 S 级）<sup class="cite"><a href="#source-4" title="查看参考来源 4">[4]</a></sup></span>
+              </div>
+            </li>
+            </ul></details>
+        </div>
+        
+        <div class="action-card">
+          <div class="section-head">
+            <h3>建档/绑卡等高摩擦任务改用&#x27;解锁尊享权益&#x27;的 Quest 进度框架，奖励即时兑现</h3>
+            <span class="badge badge-low" title="按本节最薄弱的一条依据评定">依据薄弱</span>
+          </div>
+          <p class="plain">让用户做麻烦事（绑卡）时，要把它包装成&#x27;解锁特权的任务&#x27;，并且完成后 5 秒内看到奖励。给多大奖励合适，只有一个欧洲案例，在我们这不一定成立。</p>
+          <div class="next-action"><div class="na-label">下一步</div><div class="na-what">以日常签到奖励的 3 倍 / 5 倍 / 10 倍设三组对照，观测建档任务完成率与 30 日留存差异</div><div class="verify">怎么确认做对了：AB 结果决定倍率参数；奖励即时触达需系统改造先行确认可行</div><div class="deps"><span class="dep dep-假设">假设依赖 · 5-10 倍倍率来自欧洲烟草行业单源案例，无中国电商一手数据</span><span class="dep dep-资源">资源依赖 · 即时奖励触达的系统改造</span></div></div>
+          <details class="evidence"><summary>查看依据（2 条：事实 1 · 推断 1）</summary><ul class="support-list">
+            <li>
+              <div class="support-main">
+                <span class="tag tag-fact">事实</span>
+                <span class="badge badge-low" title="按本节最薄弱的一条依据评定">依据薄弱</span>
+                <span class="support-text">Nordic Spirit KYC 案例：护照扫描+即时发放，4 个月 loyalty 会员 +140%<sup class="cite"><a href="#source-5" title="查看参考来源 5">[5]</a></sup></span>
+              </div>
+            </li>
+            
+
+            <li>
+              <div class="support-main">
+                <span class="tag tag-inference">推断</span>
+                <span class="badge badge-medium" title="按本节最薄弱的一条依据评定">依据一般</span>
+                <span class="support-text">token-effort 效应：名义摩擦量提升转化率与回购动机<sup class="cite"><a href="#source-5" title="查看参考来源 5">[5]</a></sup></span>
+              </div>
+            </li>
+            </ul></details>
+        </div>
+        
+            </section>
+            
+            <section class="zone zone-gate">
+              <div class="zone-head">
+                <div class="zone-kicker">第 3 区 · 必须先过的门槛</div>
+                <p class="zone-desc">硬性前置条件，一票否决，先处理再谈其他。</p>
+              </div>
+              <ul class="gate-list">
+        <li class="gate-item">
+          <div class="gate-line"><strong>商业化盲盒（付费/积分兑换）必须显著公示各奖品抽取概率</strong> — 开盒弹窗首屏或规则页顶部展示各奖品概率；留存奖池配置与发奖记录 ≥2 年</div>
+          <details><summary>详情与依据</summary><p class="plain">只要用户花钱或花积分才能开的盒子，法律要求把中奖概率明明白白写出来，没有商量余地。</p><div class="verify">怎么确认做对了：上线前法务审核通过</div><div class="deps"><span class="dep dep-合规">合规依赖 · 《盲盒经营行为规范指引》第 9 条，强制义务无豁免</span></div><details class="evidence"><summary>查看依据（1 条：事实 1 · 推断 0）</summary><ul class="support-list">
+            <li>
+              <div class="support-main">
+                <span class="tag tag-fact">事实</span>
+                <span class="badge badge-high" title="按本节最薄弱的一条依据评定">依据充分</span>
+                <span class="support-text">《盲盒经营行为规范指引》第 9 条强制显著公示抽取概率<sup class="cite"><a href="#source-6" title="查看参考来源 6">[6]</a></sup></span>
+              </div>
+            </li>
+            </ul></details></details>
+        </li>
+        
+        <li class="gate-item">
+          <div class="gate-line"><strong>免费签到盲盒若支持积分换抽奖，可能触发&#x27;有奖销售&#x27;义务，须法务前置定性</strong> — 向法务提交玩法说明，分别确认免费签到盲盒与积分兑换开盒的法律定性</div>
+          <details><summary>详情与依据</summary><p class="plain">看起来免费的签到抽奖，一旦允许&#x27;积分换抽奖次数&#x27;，法律上可能就算&#x27;有奖销售&#x27;，奖品上限等一整套规则都会跟上——设计方案锁定前必须让法务先定性。</p><div class="verify">怎么确认做对了：取得法务意见书后再锁定该部分设计方案</div><div class="deps"><span class="dep dep-合规">合规依赖 · 《规范促销行为暂行规定》第 13 条适用边界待法务确认</span></div><details class="evidence"><summary>查看依据（1 条：事实 0 · 推断 1）</summary><ul class="support-list">
+            <li>
+              <div class="support-main">
+                <span class="tag tag-inference">推断</span>
+                <span class="badge badge-medium" title="按本节最薄弱的一条依据评定">依据一般</span>
+                <span class="support-text">积分换抽奖次数可能被认定为覆盖&#x27;线上虚拟促销&#x27;的有奖销售<sup class="cite"><a href="#source-7" title="查看参考来源 7">[7]</a></sup></span>
+              </div>
+            </li>
+            </ul></details></details>
+        </li>
+        </ul>
+            </section>
+            
+    <section class="limitations">
+      <h2>我们还不知道的（留白待补）</h2>
+      <ul><li><strong>签到类促活的参与衰减曲线形态与干预拐点（第几天）</strong><p>外部无可比数据；建议以内部留存实验建立衰减基线，在产品日历中预设第 7/14/30 天干预预案。</p></li><li><strong>CTR/CVR/复访率的行业基准区间</strong><p>未找到覆盖电商嵌入式权益中心的第三方研报；内部 CVR 1.15% 暂无法定位行业分位。</p></li><li><strong>多盒并存的用户认知负担与入口组织方式</strong><p>无对标文献；须在设计原型阶段用可用性测试补全，不能靠行业对标。</p></li></ul>
+    </section>
+    <section class="method">
+      <h2>方法与忠实度</h2>
+      <p>覆盖原始诉求的机制家族对标与需求补全目标；q4/q6/q7 证据不足处留白，未强行下结论。</p>
+      <p class="muted">事实与推断已用不同标签标记；依据强度徽标按各节最薄弱一条评定；证据出处统一列在文末，便于独立阅读与核验。</p>
+    </section>
+    <section class="references">
+      <h2>参考来源</h2>
+      <ol class="source-list">
+            <li id="source-1">
+              <div><strong>[1] <a href="https://www.woshipm.com/pd/2322617.html" target="_blank" rel="noopener">拼多多金猪储蓄罐奖池拆解（人人都是产品经理）</a></strong></div>
+              <div class="muted">产品拆解</div>
+            </li>
+            
+
+            <li id="source-2">
+              <div><strong>[2] <a href="https://www.woshipm.com/operate/6191117.html" target="_blank" rel="noopener">京东签到+摇盒子机制分析（人人都是产品经理）</a></strong></div>
+              <div class="muted">产品拆解</div>
+            </li>
+            
+
+            <li id="source-3">
+              <div><strong>[3] <a href="https://mwm.ai/glossary/pity-system" target="_blank" rel="noopener">Pity System 术语与参数拆解 (mwm.ai)</a></strong></div>
+              <div class="muted">行业词条</div>
+            </li>
+            
+
+            <li id="source-4">
+              <div><strong>[4] <a href="https://game-play.xyz/gacha-economics-101" target="_blank" rel="noopener">Gacha Economics 101</a></strong></div>
+              <div class="muted">行业分析</div>
+            </li>
+            
+
+            <li id="source-5">
+              <div><strong>[5] <a href="https://www.gameball.co/case-study/nordic-spirit" target="_blank" rel="noopener">Nordic Spirit Phygital Loyalty 案例（Gameball）</a></strong></div>
+              <div class="muted">厂商案例（自证信源，已降权）</div>
+            </li>
+            
+
+            <li id="source-6">
+              <div><strong>[6] <a href="https://www.samr.gov.cn/" target="_blank" rel="noopener">《盲盒经营行为规范指引（试行）》SAMR 2023</a></strong></div>
+              <div class="muted">法规原文</div>
+            </li>
+            
+
+            <li id="source-7">
+              <div><strong>[7] <a href="https://www.zhonglun.com/research/articles/9641.html" target="_blank" rel="noopener">《规范促销行为暂行规定》适用性分析（中伦律师事务所）</a></strong></div>
+              <div class="muted">律所研究</div>
+            </li>
+            </ol>
+    </section>
+    <footer>Generated by research v2.1</footer>
+  </main>
+</body>
+</html>
