@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>电商权益盲盒升级：设计建议、验证方案与依赖条件桌面调研报告</title>
+  <style>
+    :root {
+      --bg: #f7f5ef;
+      --paper: #fffdf8;
+      --ink: #1f2428;
+      --muted: #667078;
+      --line: #ded8cb;
+      --brand: #245f73;
+      --accent: #9a4e35;
+      --soft: #edf4f6;
+      --gap: #fff3c9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      line-height: 1.65;
+    }
+    main { width: min(980px, calc(100vw - 32px)); margin: 0 auto; padding: 48px 0 64px; }
+    header { border-bottom: 1px solid var(--line); padding-bottom: 28px; margin-bottom: 28px; }
+    h1 { font-size: clamp(30px, 4vw, 46px); line-height: 1.16; margin: 12px 0 16px; letter-spacing: 0; }
+    h2 { font-size: 25px; line-height: 1.35; margin: 0 0 18px; letter-spacing: 0; }
+    h3.group-title {
+      margin: 22px 0 10px;
+      padding-left: 12px;
+      border-left: 4px solid var(--brand);
+      color: var(--brand);
+      font-size: 18px;
+      line-height: 1.35;
+    }
+    p { margin: 0 0 12px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .pill {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 3px 10px;
+      font-size: 13px;
+      background: rgba(255,255,255,.56);
+    }
+    .thesis {
+      background: var(--paper);
+      border-left: 5px solid var(--brand);
+      padding: 18px 20px;
+      margin: 18px 0 0;
+      font-size: 18px;
+    }
+    .report-section, .limitations, .method, .references {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 24px;
+      margin: 18px 0;
+    }
+    .structured-list { list-style: none; padding: 0; margin: 0; }
+    .structured-item {
+      border-top: 1px solid var(--line);
+      padding: 16px 0;
+    }
+    .structured-list .structured-item:first-child { border-top: 0; }
+    .item-title {
+      font-weight: 800;
+      font-size: 17px;
+      line-height: 1.45;
+      margin-bottom: 9px;
+    }
+    .field-list { display: grid; gap: 6px; }
+    .field-row {
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+    }
+    .field-label {
+      color: var(--brand);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .field-value { min-width: 0; }
+    .section-validation .item-title,
+    .section-dependency .item-title { font-size: 18px; }
+    .cite {
+      font-size: 12px;
+      line-height: 0;
+      margin-left: 4px;
+      white-space: nowrap;
+      vertical-align: super;
+    }
+    .cite a { color: var(--brand); text-decoration: none; font-weight: 800; }
+    .cite a:hover { text-decoration: underline; }
+    .limitations { background: var(--gap); border-color: #e1ca7b; }
+    .limitations ul { margin: 0; padding-left: 20px; }
+    .source-list { margin: 0; padding-left: 20px; }
+    .source-list li { margin: 10px 0; }
+    .muted { color: var(--muted); }
+    footer { color: var(--muted); margin-top: 28px; font-size: 13px; }
+    @media (max-width: 640px) {
+      main { width: min(100% - 24px, 980px); padding-top: 28px; }
+      .report-section, .limitations, .method, .references { padding: 18px; }
+      .field-row { grid-template-columns: 1fr; gap: 2px; }
+    }
+    @media print {
+      body { background: white; }
+      main { width: 100%; padding: 16px 18px; }
+      .report-section, .limitations, .method, .thesis { break-inside: avoid; }
+    }
+    </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="meta">
+        <span class="pill">类型：决策支持 / 产品设计与验证指南</span>
+        <span class="pill">范围：产品分析，服务于设计落地</span>
+      </div>
+      <h1>电商权益盲盒升级：设计建议、验证方案与依赖条件桌面调研报告</h1>
+      <p class="muted">原始诉求：基于附件需求背景、PDF设计指南与2个HTML阶段调研报告，围绕电商权益盲盒升级，产出一份辅助产品设计落地的完整桌面调研报告</p>
+      <div class="thesis"><strong>核心判断</strong><p>本次升级可以推进为统一权益分发容器。首版先做稳入口、进度、盒型配置、任务/权益池和发奖护栏；开盒频次、保底阈值、奖池比例、人群专属和商业任务 ROI 不直接拍板，全部进入灰度验证；库存成本、实验归因、风控和轻量合规复核是放量前置条件。</p></div>
+    </header>
+    
+            <section class="report-section section-design">
+              <h2>设计建议：按用户端展示、运营端配置、规则引擎三层落地</h2>
+              <h3 class="group-title">用户端展示</h3>
+<ul class="structured-list">
+    <li class="structured-item structured-design">
+      <div class="item-title">统一入口与盒型露出<sup class="cite"><a href="#source-1" title="查看参考来源 1">[1]</a><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-3" title="查看参考来源 3">[3]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">建议</span><span class="field-value">只保留一个权益盲盒主入口。日常、专属、惊喜作为容器内盒型。</span></div>
+<div class="field-row"><span class="field-label">依据</span><span class="field-value">内部目标已从签到激励升级为生日、人群、合作和商业任务的统一权益分发。</span></div>
+<div class="field-row"><span class="field-label">落地</span><span class="field-value">PRD 第一层写清统一容器和盒型配置，不在前端堆多个活动入口。</span></div></div>
+    </li>
+    
+
+    <li class="structured-item structured-design">
+      <div class="item-title">强入口、主按钮与进度反馈<sup class="cite"><a href="#source-1" title="查看参考来源 1">[1]</a><a href="#source-2" title="查看参考来源 2">[2]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">建议</span><span class="field-value">MVP 固定强入口、主行动按钮和连续/阶段进度。</span></div>
+<div class="field-row"><span class="field-label">依据</span><span class="field-value">2.0 版本 CTR 提升 199%，CVR 稳定在 1.15%；入口和按钮降权后 CTR 下滑。</span></div>
+<div class="field-row"><span class="field-label">落地</span><span class="field-value">入口曝光、按钮点击、开盒完成、进度查看都要埋点。</span></div></div>
+    </li>
+    
+
+    <li class="structured-item structured-design">
+      <div class="item-title">三类盒型的用户呈现<sup class="cite"><a href="#source-1" title="查看参考来源 1">[1]</a><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-3" title="查看参考来源 3">[3]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">建议</span><span class="field-value">日常盲盒承接签到、生日和会员加权；专属盲盒承接目标人群周期任务；惊喜盲盒承接中心场和商业任务。</span></div>
+<div class="field-row"><span class="field-label">依据</span><span class="field-value">三类盒型来自内部需求，且统一容器能减少用户理解成本。</span></div>
+<div class="field-row"><span class="field-label">落地</span><span class="field-value">用户先看到一个入口。满足资格或完成任务后，再露出对应盒型。</span></div></div>
+    </li>
+    
+
+    <li class="structured-item structured-design">
+      <div class="item-title">结果页与规则透明表达<sup class="cite"><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-4" title="查看参考来源 4">[4]</a><a href="#source-5" title="查看参考来源 5">[5]</a><a href="#source-6" title="查看参考来源 6">[6]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">建议</span><span class="field-value">把门槛、进度、结果和限制条件讲清楚。避免“差一点”“即将获得”等误导表达。</span></div>
+<div class="field-row"><span class="field-label">依据</span><span class="field-value">暗黑模式研究显示，用户知道被影响也未必能抵抗；拼多多“差 0.9%”案例说明进度表达会影响信任。</span></div>
+<div class="field-row"><span class="field-label">落地</span><span class="field-value">结果页展示权益名称、门槛、有效期、发放状态、失败原因、规则入口和负反馈入口。</span></div></div>
+    </li>
+    </ul>
+<h3 class="group-title">运营端配置</h3>
+<ul class="structured-list">
+    <li class="structured-item structured-design">
+      <div class="item-title">后台最小配置模型<sup class="cite"><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-3" title="查看参考来源 3">[3]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">建议</span><span class="field-value">一期只做必要配置，不急着做复杂智能分发。</span></div>
+<div class="field-row"><span class="field-label">依据</span><span class="field-value">统一容器需要支撑盒型、触发、人群、任务、奖池、库存预算、有效期、优先级、兜底和合作方标识。</span></div>
+<div class="field-row"><span class="field-label">落地</span><span class="field-value">前端玩法、后台配置、服务端校验和发奖链路同步上线。</span></div></div>
+    </li>
+    
+
+    <li class="structured-item structured-design">
+      <div class="item-title">任务池与权益池常态更新<sup class="cite"><a href="#source-1" title="查看参考来源 1">[1]</a><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-3" title="查看参考来源 3">[3]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">建议</span><span class="field-value">任务池和权益池必须支持日常更新、替换和下线。</span></div>
+<div class="field-row"><span class="field-label">依据</span><span class="field-value">历史失败显示，任务不能常态更新会导致参与衰退。</span></div>
+<div class="field-row"><span class="field-label">落地</span><span class="field-value">配置任务上新、过期替换、权益兜底、合作方审核、优先级和下线审批。</span></div></div>
+    </li>
+    
+
+    <li class="structured-item structured-design">
+      <div class="item-title">三层奖池与兜底<sup class="cite"><a href="#source-1" title="查看参考来源 1">[1]</a><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-3" title="查看参考来源 3">[3]</a><a href="#source-7" title="查看参考来源 7">[7]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">建议</span><span class="field-value">基础权益保证不空手；普通随机奖负责高频反馈；稀缺权益控制曝光。</span></div>
+<div class="field-row"><span class="field-label">依据</span><span class="field-value">稳定价值感能降低低价值疲劳；积分/点数型奖励存在公平风险。</span></div>
+<div class="field-row"><span class="field-label">落地</span><span class="field-value">把保底、库存耗尽替代、退单回收和兜底降级都写进规则。</span></div></div>
+    </li>
+    
+
+    <li class="structured-item structured-design">
+      <div class="item-title">商业任务 Quest 化<sup class="cite"><a href="#source-1" title="查看参考来源 1">[1]</a><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-4" title="查看参考来源 4">[4]</a><a href="#source-6" title="查看参考来源 6">[6]</a><a href="#source-8" title="查看参考来源 8">[8]</a><a href="#source-9" title="查看参考来源 9">[9]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">建议</span><span class="field-value">高摩擦任务做成 Quest，不把商业任务伪装成普通奖励。</span></div>
+<div class="field-row"><span class="field-label">依据</span><span class="field-value">惊喜盲盒本质是任务分发器；补贴/优惠券分发也受预算和在线决策约束。</span></div>
+<div class="field-row"><span class="field-label">落地</span><span class="field-value">任务卡展示动作、耗时、奖励区间、合作方、有效期和发放时点。</span></div></div>
+    </li>
+    </ul>
+<h3 class="group-title">规则引擎与发奖护栏</h3>
+<ul class="structured-list">
+    <li class="structured-item structured-design">
+      <div class="item-title">一期先做可解释规则<sup class="cite"><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-3" title="查看参考来源 3">[3]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">建议</span><span class="field-value">规则引擎一期覆盖资格、触发、频控、概率/权重、互斥、预算熔断、黑白名单、失败兜底和关闭/拒绝路径。</span></div>
+<div class="field-row"><span class="field-label">依据</span><span class="field-value">这些规则直接影响预算、体验和风险控制。</span></div>
+<div class="field-row"><span class="field-label">落地</span><span class="field-value">所有发奖决策可查配置、可回溯日志、可触发兜底。</span></div></div>
+    </li>
+    
+
+    <li class="structured-item structured-design">
+      <div class="item-title">复杂个性化后置<sup class="cite"><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-4" title="查看参考来源 4">[4]</a><a href="#source-7" title="查看参考来源 7">[7]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">建议</span><span class="field-value">动态阈值、复杂个性化和跨业务最优分配放到后续阶段。</span></div>
+<div class="field-row"><span class="field-label">依据</span><span class="field-value">个性化权益如果不透明，会带来公平和信任风险。</span></div>
+<div class="field-row"><span class="field-label">落地</span><span class="field-value">先提供标签稳定性、互斥规则、拒绝/关闭路径和非个性化路径。</span></div></div>
+    </li>
+    </ul>
+            </section>
+            
+
+            <section class="report-section section-validation">
+              <h2>验证方案：每个不确定项都先灰度，再决定是否放量</h2>
+              <ul class="structured-list">
+    <li class="structured-item structured-validation">
+      <div class="item-title">开盒频次与进度反馈<sup class="cite"><a href="#source-1" title="查看参考来源 1">[1]</a><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-3" title="查看参考来源 3">[3]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">方法</span><span class="field-value">2×2 AB：每日 1 次 vs 3 次，叠加无进度 vs 有进度/保底。</span></div>
+<div class="field-row"><span class="field-label">指标</span><span class="field-value">次日/7日复访、任务参与率、人均任务数、退出率、单位增量成本。</span></div>
+<div class="field-row"><span class="field-label">通过标准</span><span class="field-value">复访或任务参与提升，且投诉和成本不越线。</span></div></div>
+    </li>
+    
+
+    <li class="structured-item structured-validation">
+      <div class="item-title">保底阈值与奖池比例<sup class="cite"><a href="#source-1" title="查看参考来源 1">[1]</a><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-3" title="查看参考来源 3">[3]</a><a href="#source-7" title="查看参考来源 7">[7]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">方法</span><span class="field-value">多臂灰度：比较不同保底天数和三层奖池比例。</span></div>
+<div class="field-row"><span class="field-label">指标</span><span class="field-value">留存、核销 GMV、权益成本、低价值感反馈、预算穿透。</span></div>
+<div class="field-row"><span class="field-label">通过标准</span><span class="field-value">增量能覆盖成本，且低价值反馈可控。</span></div></div>
+    </li>
+    
+
+    <li class="structured-item structured-validation">
+      <div class="item-title">高摩擦任务奖励倍率<sup class="cite"><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-3" title="查看参考来源 3">[3]</a><a href="#source-9" title="查看参考来源 9">[9]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">方法</span><span class="field-value">3x/5x/10x 或等价梯度灰度。</span></div>
+<div class="field-row"><span class="field-label">指标</span><span class="field-value">任务完成率、下游转化、退出/投诉、CPA。</span></div>
+<div class="field-row"><span class="field-label">通过标准</span><span class="field-value">任务转化提升覆盖权益成本，且套利和投诉不显著上升。</span></div></div>
+    </li>
+    
+
+    <li class="structured-item structured-validation">
+      <div class="item-title">专属人群权益<sup class="cite"><a href="#source-1" title="查看参考来源 1">[1]</a><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-3" title="查看参考来源 3">[3]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">方法</span><span class="field-value">目标人群内 special vs generic，并设置非目标 holdout。</span></div>
+<div class="field-row"><span class="field-label">指标</span><span class="field-value">目标人群活跃、下单/核销 uplift、关闭率、预算效率。</span></div>
+<div class="field-row"><span class="field-label">通过标准</span><span class="field-value">目标人群增量高于通用权益，且没有明显预算挤出。</span></div></div>
+    </li>
+    
+
+    <li class="structured-item structured-validation">
+      <div class="item-title">商业任务增量<sup class="cite"><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-3" title="查看参考来源 3">[3]</a><a href="#source-4" title="查看参考来源 4">[4]</a><a href="#source-6" title="查看参考来源 6">[6]</a><a href="#source-8" title="查看参考来源 8">[8]</a><a href="#source-9" title="查看参考来源 9">[9]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">方法</span><span class="field-value">品牌或会场任务灰度，配 holdout 和归因窗口。</span></div>
+<div class="field-row"><span class="field-label">指标</span><span class="field-value">任务完成、会场到达、下游转化、关闭/负反馈、CPA。</span></div>
+<div class="field-row"><span class="field-label">通过标准</span><span class="field-value">下游转化增量覆盖权益成本和商业化机会成本。</span></div></div>
+    </li>
+    
+
+    <li class="structured-item structured-validation">
+      <div class="item-title">透明度颗粒度<sup class="cite"><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-4" title="查看参考来源 4">[4]</a><a href="#source-5" title="查看参考来源 5">[5]</a><a href="#source-6" title="查看参考来源 6">[6]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">方法</span><span class="field-value">规则、概率、门槛展示版本 AB，加 5-8 人可用性测试。</span></div>
+<div class="field-row"><span class="field-label">指标</span><span class="field-value">开盒完成率、规则页访问、负反馈、客服咨询、核销率。</span></div>
+<div class="field-row"><span class="field-label">通过标准</span><span class="field-value">透明表达不明显损害完成率，并降低误解或提升核销。</span></div></div>
+    </li>
+    </ul>
+            </section>
+            
+
+            <section class="report-section section-dependency">
+              <h2>依赖条件：放量前先补库存、实验、运营、风控与红线复核</h2>
+              <ul class="structured-list">
+    <li class="structured-item structured-dependency">
+      <div class="item-title">权益库存与成本模型<sup class="cite"><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-3" title="查看参考来源 3">[3]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">需要补齐</span><span class="field-value">面额、库存、核销成本、过期、退单回收、预算熔断、奖品互斥和成本责任。</span></div>
+<div class="field-row"><span class="field-label">影响</span><span class="field-value">没有这组数据，奖池比例、大额奖曝光和兜底策略不能定。</span></div>
+<div class="field-row"><span class="field-label">建议对齐</span><span class="field-value">权益运营、财务、数据分析。</span></div></div>
+    </li>
+    
+
+    <li class="structured-item structured-dependency">
+      <div class="item-title">实验与归因基础设施<sup class="cite"><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-3" title="查看参考来源 3">[3]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">需要补齐</span><span class="field-value">统一埋点、分桶、SRM 检测、跨任务归因和库存污染监控。</span></div>
+<div class="field-row"><span class="field-label">影响</span><span class="field-value">没有这组能力，就无法判断专属人群、商业任务和透明度改版的真实增量。</span></div>
+<div class="field-row"><span class="field-label">建议对齐</span><span class="field-value">实验平台、数据分析。</span></div></div>
+    </li>
+    
+
+    <li class="structured-item structured-dependency">
+      <div class="item-title">任务池和权益池运营流程<sup class="cite"><a href="#source-1" title="查看参考来源 1">[1]</a><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-3" title="查看参考来源 3">[3]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">需要补齐</span><span class="field-value">任务上新、过期替换、权益兜底、合作方审核、优先级和下线审批。</span></div>
+<div class="field-row"><span class="field-label">影响</span><span class="field-value">任务不能常态更新，历史上已经导致参与衰退。</span></div>
+<div class="field-row"><span class="field-label">建议对齐</span><span class="field-value">权益运营、商业化运营。</span></div></div>
+    </li>
+    
+
+    <li class="structured-item structured-dependency">
+      <div class="item-title">风控和投诉样本<sup class="cite"><a href="#source-1" title="查看参考来源 1">[1]</a><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-3" title="查看参考来源 3">[3]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">需要补齐</span><span class="field-value">刷奖历史、套利识别、黑名单来源、频控策略、客服投诉和负反馈聚类。</span></div>
+<div class="field-row"><span class="field-label">影响</span><span class="field-value">缺口不补，MVP 可以灰度，但不适合大流量放量。</span></div>
+<div class="field-row"><span class="field-label">建议对齐</span><span class="field-value">风控、客服。</span></div></div>
+    </li>
+    
+
+    <li class="structured-item structured-dependency">
+      <div class="item-title">人群与个性化治理<sup class="cite"><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-4" title="查看参考来源 4">[4]</a><a href="#source-7" title="查看参考来源 7">[7]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">需要补齐</span><span class="field-value">标签稳定性、互斥规则、拒绝/关闭路径、特殊人群策略和非个性化路径。</span></div>
+<div class="field-row"><span class="field-label">影响</span><span class="field-value">个性化权益如果不透明，会带来公平和信任风险。</span></div>
+<div class="field-row"><span class="field-label">建议对齐</span><span class="field-value">标签平台、数据治理、法务。</span></div></div>
+    </li>
+    
+
+    <li class="structured-item structured-dependency">
+      <div class="item-title">轻量合规复核<sup class="cite"><a href="#source-2" title="查看参考来源 2">[2]</a><a href="#source-6" title="查看参考来源 6">[6]</a><a href="#source-7" title="查看参考来源 7">[7]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">需要补齐</span><span class="field-value">规则、奖项、兑奖条件、有效期和限制条件清楚；奖项和条件不可任意变更；中奖过程留痕。</span></div>
+<div class="field-row"><span class="field-label">影响</span><span class="field-value">若定性为抽奖式有奖销售，最高奖不突破 5 万元。</span></div>
+<div class="field-row"><span class="field-label">建议对齐</span><span class="field-value">法务、数据治理。</span></div></div>
+    </li>
+    
+
+    <li class="structured-item structured-dependency">
+      <div class="item-title">真机竞品走查<sup class="cite"><a href="#source-3" title="查看参考来源 3">[3]</a><a href="#source-5" title="查看参考来源 5">[5]</a><a href="#source-8" title="查看参考来源 8">[8]</a></sup></div>
+      <div class="field-list"><div class="field-row"><span class="field-label">需要补齐</span><span class="field-value">当前平台 UI、任务链路、结果页表达和用户反馈。</span></div>
+<div class="field-row"><span class="field-label">影响</span><span class="field-value">竞品资料只能转化为假设，不能直接变成我方页面参数。</span></div>
+<div class="field-row"><span class="field-label">建议对齐</span><span class="field-value">产品、设计、用研。</span></div></div>
+    </li>
+    </ul>
+            </section>
+            
+    <section class="limitations">
+      <h2>局限与待补</h2>
+      <ul><li><strong>库存与成本缺口</strong><p>缺权益库存台账、成本口径、预算封顶、奖品互斥和失败兜底。该项已归入依赖条件。</p></li>
+<li><strong>风控与投诉缺口</strong><p>缺刷奖/套利历史、黑名单策略、设备/账号/订单风控接入边界和客服样本。该项已归入依赖条件。</p></li>
+<li><strong>实验与归因缺口</strong><p>缺样本量估算、可分流流量、埋点完备性和跨业务归因窗口。该项已归入依赖条件。</p></li>
+<li><strong>竞品实时性缺口</strong><p>外部平台当前 UI 与实时转化不可由桌面资料确认，需后续真机走查。</p></li>
+<li><strong>关键参数缺口</strong><p>保底阈值、开盒频次、任务奖励倍率和低价值奖池比例都需灰度验证。</p></li>
+<li><strong>完整法律定性缺口</strong><p>按要求本轮只保留设计红线；积分换抽奖、个性化和数据治理边界需上线前复核。</p></li></ul>
+    </section>
+    <section class="method">
+      <h2>方法与忠实度</h2>
+      <p>本版按批注去掉段落编号小标题；设计建议按用户端展示、运营端配置、规则引擎与发奖护栏分组；每条内容按标题与字段行呈现。验证与依赖不再展示类型标签，但 evidence_refs 与文末原始信源标题保留。</p>
+      <p class="muted">本版为结构优化版，未删减证据链。文内引用保留，文末参考来源使用原始信源标题。</p>
+    </section>
+    <section class="references">
+      <h2>参考来源</h2>
+      <ol class="source-list">
+            <li id="source-1">
+              <div><strong>[1] <a href="/Users/limingyue21/Desktop/盲盒需求-迭代规划与历史经验.md" target="_blank" rel="noopener">盲盒需求-迭代规划与历史经验.md</a></strong></div>
+              <div class="muted">一手/需求背景 · 统一权益分发入口</div>
+            </li>
+            
+
+            <li id="source-2">
+              <div><strong>[2] <a href="/Users/limingyue21/Desktop/电商权益盲盒：从签到随机奖励到统一权益分发的设计与验证指南.pdf" target="_blank" rel="noopener">电商权益盲盒：从签到随机奖励到统一权益分发的设计与验证指南.pdf</a></strong></div>
+              <div class="muted">一手/阶段产物 · 统一容器</div>
+            </li>
+            
+
+            <li id="source-3">
+              <div><strong>[3] <a href="/Users/limingyue21/Library/Application Support/Claude/local-agent-mode-sessions/a05445b5-dc53-4645-aee7-173317ee48f4/b36c7923-0a3e-4c89-9554-947b8301981e/local_85c15f4b-cb08-4a1e-bb41-4b944ec351d6/outputs/权益盲盒升级-完整桌面调研报告-无图版.html" target="_blank" rel="noopener">权益盲盒升级-完整桌面调研报告-无图版.html</a></strong></div>
+              <div class="muted">阶段调研产物 · 统一容器信息架构</div>
+            </li>
+            
+
+            <li id="source-4">
+              <div><strong>[4] <a href="https://arxiv.org/abs/2104.12653" target="_blank" rel="noopener">I am Definitely Manipulated, Even When I am Aware of it. It s Ridiculous! -- Dark Patterns from the End-User Perspective</a></strong></div>
+              <div class="muted">学术论文/用户研究 · 406 individuals</div>
+            </li>
+            
+
+            <li id="source-5">
+              <div><strong>[5] <a href="https://zh.wikipedia.org/wiki/拼多多" target="_blank" rel="noopener">拼多多</a></strong></div>
+              <div class="muted">二手/百科聚合 · 0.9996427%</div>
+            </li>
+            
+
+            <li id="source-6">
+              <div><strong>[6] <a href="https://zh.wikisource.org/wiki/中华人民共和国反不正当竞争法" target="_blank" rel="noopener">中华人民共和国反不正当竞争法（2025修订）摘录</a></strong></div>
+              <div class="muted">法律文本/公开汇编摘录 · 有奖销售信息</div>
+            </li>
+            
+
+            <li id="source-7">
+              <div><strong>[7] <a href="https://arxiv.org/abs/2506.03911" target="_blank" rel="noopener">Learning Fair And Effective Points-Based Rewards Programs</a></strong></div>
+              <div class="muted">学术论文/奖励公平 · only ever decrease</div>
+            </li>
+            
+
+            <li id="source-8">
+              <div><strong>[8] <a href="https://arxiv.org/abs/2508.09198" target="_blank" rel="noopener">SACO: Sequence-Aware Constrained Optimization Framework for Coupon Distribution in E-commerce</a></strong></div>
+              <div class="muted">学术论文/二手 · sequential interactions</div>
+            </li>
+            
+
+            <li id="source-9">
+              <div><strong>[9] <a href="https://arxiv.org/abs/2202.10695" target="_blank" rel="noopener">A Framework for Multi-stage Bonus Allocation in meal delivery Platform</a></strong></div>
+              <div class="muted">学术论文/工业案例 · more than 25%</div>
+            </li>
+            </ol>
+    </section>
+    <footer>Generated by research v2.1</footer>
+  </main>
+</body>
+</html>
