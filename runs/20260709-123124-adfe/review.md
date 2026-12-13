@@ -54,10 +54,10 @@
 ## 4. 检索执行
 - 记录数：10（search=0, read=10）
 - 已用渠道：jina, local_file
-- `r0001` `q1` local_file / read：/Users/limingyue21/Desktop/电商权益盲盒：从签到随机奖励到统一权益分发的设计与验证指南.pdf
-- `r0002` `q1` local_file / read：/Users/limingyue21/Desktop/盲盒需求-迭代规划与历史经验.md
-- `r0003` `q1` local_file / read：/Users/limingyue21/Library/Application Support/Claude/local-agent-mode-sessions/a05445b5-dc53-4645-aee7-173317ee48f4/b36c7923-0a3e-4c89-9554-947b8301981e/local_85c15f4b-cb08-4a1e-bb41-4b944ec351d6/outputs/权益盲盒升级-完整桌面调研报告.html
-- `r0004` `q1` local_file / read：/Users/limingyue21/Library/Application Support/Claude/local-agent-mode-sessions/a05445b5-dc53-4645-aee7-173317ee48f4/b36c7923-0a3e-4c89-9554-947b8301981e/local_85c15f4b-cb08-4a1e-bb41-4b944ec351d6/outputs/权益盲盒升级-完整桌面调研报告-无图版.html
+- `r0001` `q1` local_file / read：参考资料 · R02
+- `r0002` `q1` local_file / read：参考资料 · R01
+- `r0003` `q1` local_file / read：参考资料 · R04
+- `r0004` `q1` local_file / read：参考资料 · R03
 - `r0005` `q5` jina / read：https://arxiv.org/abs/2508.09198
 - `r0006` `q5` jina / read：https://arxiv.org/abs/2202.10695
 - `r0007` `q5` jina / read：https://zh.wikipedia.org/wiki/拼多多
@@ -108,10 +108,10 @@
 - 2026-07-09T12:57:38+08:00 `audit` `stage_done`：verdict=sufficient_with_gaps；产品设计可推进但库存/成本/风控/实验参数需内部验证；合规仅保留红线
 - 2026-07-09T13:00:39+08:00 `compose` `stage_done`：report_type=产品设计与验证指南；10章、6条留白、4区行动清单与5组验证方案
 - 2026-07-09T13:00:53+08:00 `render` `stage_done`：已渲染 HTML 报告：06_report.html
-- 2026-07-09T13:01:11+08:00 `deliver` `stage_done`：已生成交付物：memo.md / review.md / report.pdf / index.html（PDF: reportlab via /Users/limingyue21/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3）
+- 2026-07-09T13:01:11+08:00 `deliver` `stage_done`：已生成交付物：memo.md / review.md / report.pdf / index.html（PDF: reportlab via 参考资料 · R05
 - 2026-07-09T13:59:34+08:00 `compose` `stage_done`：根据用户反馈重组报告：3大方向、21条逐点说明，行动分区不再单独重复渲染
 - 2026-07-09T13:59:56+08:00 `render` `stage_done`：已渲染 HTML 报告：06_report.html
-- 2026-07-09T14:00:03+08:00 `deliver` `stage_done`：已生成交付物：memo.md / review.md / report.pdf / index.html（PDF: reportlab via /Users/limingyue21/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3）
+- 2026-07-09T14:00:03+08:00 `deliver` `stage_done`：已生成交付物：memo.md / review.md / report.pdf / index.html（PDF: reportlab via 参考资料 · R05
 - 2026-07-09T14:13:10+08:00 `compose` `stage_done`：按浏览器批注重构 outline：去观点小标题，设计建议分组，建议/落地/方法/指标/依赖逐行呈现
 - 2026-07-09T14:15:05+08:00 `render` `stage_done`：按批注生成结构化 HTML/PDF：structured reportlab
 
