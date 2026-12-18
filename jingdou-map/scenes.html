@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>收录场域与流程触点清单 · 京豆</title>
+<link rel="icon" href="assets/1-1-imgVector.svg">
+<style>
+:root{font:14px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#f2f4f7;background:#1d1e21;--green:#81daba;--muted:#b3b8c0;--border:#40434a;--card:#292b30}
+*{box-sizing:border-box}body{margin:auto;max-width:1240px;padding:32px clamp(16px,4vw,60px) 48px}
+[hidden]{display:none!important}button,input{font:inherit;color:inherit}
+a{text-decoration:none;color:inherit}a:hover{color:var(--green)}
+nav,header,.tools,.bar,.stats,.group{display:flex;align-items:center;gap:12px}
+nav,header,.bar{justify-content:space-between}
+nav{color:var(--muted);font-size:13px;margin-bottom:22px}
+nav a{display:flex;align-items:center;gap:8px}
+h1,p,ol{margin:0}h1{font-size:clamp(23px,3vw,30px);font-weight:600;letter-spacing:.3px}
+header{flex-wrap:wrap;gap:14px;margin-bottom:16px}
+#source{color:var(--muted);font-size:13px}
+.tools{gap:8px;flex-wrap:wrap}
+button,input{border:1px solid #454950;background:#2d3035;border-radius:8px;padding:8px 14px;font-size:13px}
+button{cursor:pointer;white-space:nowrap}button:hover{background:#363a40}button:disabled{opacity:.52;cursor:default}
+#copy{background:var(--green);color:#12382f;border-color:transparent;font-weight:550}#copy:hover{background:#9be5ca}
+input{min-width:0;width:242px;background:#202226}input:focus-visible,button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.bar{margin:20px 0 15px;flex-wrap:wrap}
+.stats{gap:18px;color:var(--muted);font-size:13px;flex-wrap:wrap}
+.stats strong{font-size:19px;font-weight:550;color:var(--green);margin-right:5px;font-variant-numeric:tabular-nums}
+#alert{background:#3b3326;color:#f1d9aa;border:1px solid #675635;border-radius:10px;padding:16px 18px;margin:16px 0}
+#alert a{color:#ffe2ac;text-decoration:underline;overflow-wrap:anywhere}
+.notes{font-size:13px;color:var(--muted);margin-top:18px}
+.table{background:var(--card);border:1px solid var(--border);border-radius:14px}
+.row{display:grid;grid-template-columns:minmax(130px,20%) minmax(0,1fr) 68px 68px;gap:18px;align-items:center;padding:18px 22px}
+.row:not(.head){border-top:1px solid var(--border)}
+.row.head{padding-block:12px;color:var(--muted);font-size:13px;position:sticky;top:0;background:#313439;border-radius:14px 14px 0 0;z-index:1}
+ol{padding:0;list-style:none}
+li:hover{background:#ffffff04}li:last-child{border-radius:0 0 14px 14px}
+.field{display:flex;gap:14px;align-items:baseline;font-size:16px;font-weight:550;overflow-wrap:anywhere}
+.num{font:12px/1.6 Arial,sans-serif;color:#969eaa;padding-top:3px;flex:none}
+.group{align-items:baseline;gap:10px}
+.group+.group{margin-top:7px}
+.group b{flex:0 0 76px;font-size:12px;font-weight:500;color:var(--green)}
+.group span{color:#e3e7eb;line-height:1.9}.group span a{display:inline-block;white-space:nowrap}
+.value{font-size:16px;font-variant-numeric:tabular-nums}
+.value small{display:none}.row>:nth-child(n+3){text-align:right}
+#none{text-align:center;padding:34px;color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#e8eef0;color:#1f2928;padding:9px 16px;border-radius:8px}
+@media(max-width:760px){
+ body{padding-top:22px}.row.head{display:none}.row{grid-template-columns:1fr auto auto;gap:12px;padding:15px}.field{gap:8px}
+ .items{grid-column:1/-1;grid-row:2}.row:first-child{border-top:none}.value{font-size:14px}.value small{display:inline;color:var(--muted);margin-left:3px}
+ .group b{flex-basis:65px}.group{gap:6px}.stats{gap:12px}input{width:100%}nav{margin-bottom:12px}.stats strong{font-size:17px}
+}
+@media print{
+ :root{color:#222;background:#fff;--green:#095243;--card:white;--border:#ccd0d3;--muted:#444}
+ body{padding:0}nav,.tools,input,#toast{display:none}.group span{color:black}.row.head{position:static;background:#eee}.row{break-inside:avoid;padding-block:9px}
+}
+a:focus-visible{outline:2px solid var(--green)} .group a{color:#b6ecd9} .group a:hover{text-decoration:underline}
+</style>
+<script defer src="catalog.js"></script>
+<script defer src="model.js"></script>
+<script defer src="scenes.js"></script>
+</head>
+<body>
+<nav><a href="./index.html"><img src="assets/1-1-imgVector.svg" alt="">京豆 · 返回流程地图</a><span>只读</span></nav>
+<header>
+ <div><h1>收录场域与流程触点清单</h1><p id="source" aria-live="polite"></p></div>
+</header>
+<section id="report" hidden>
+ <div class="bar"><div class="stats" aria-live="polite"></div><input id="search" type="search" placeholder="搜索场域、功能或触点" aria-label="搜索场域、功能或触点"></div>
+ <div class="table">
+  <div class="row head"><span>一级场域</span><span>所属功能与流程触点</span><span>触点数</span><span>样式数</span></div>
+  <ol></ol><p id="none" hidden>暂无匹配的场域</p>
+ </div>
+ <p class="notes">按第一个「/」前的一级场域合并。同一场域内，同一流程触点的多张样式只计一个触点。不同功能下的同名触点分开列出。「支付完成」统一归入「用豆抵扣」。</p>
+</section>
+</body>
+</html>

@@ -1,0 +1,504 @@
+'use strict';
+const menu=$('#menu'),scroller=$('#scroll'),world=$('#world'),feed=$('#feed'),cards=$('#cards');
+const map=$('#map'),diagram=$('#diagram'),columns=$('#columns'),subject=$('#subject');
+const flowBoard=$('#flowBoard'),issueBoard=$('#issueBoard'),viewButtons=all('#mapViews button');
+const flowLabels=Array.from(columns.children,el=>el.textContent);
+const issueLabels=['权益主体','优化目标','维度拆解','问题收录'];
+
+let sceneFilter=null;
+const siteTitle=$('h1').textContent;
+function pageUrl(hash){
+ return hash+(sceneFilter?'?scene='+encodeURIComponent(sceneFilter):'');
+}
+let subtypeFilter=null,active=null,expanded=new Set([0]),full=false,toastTimer,owner;
+function toast(msg,delay=2900){
+ const el=$('#toast');clearTimeout(toastTimer);el.hidden=false;el.textContent=msg;
+ toastTimer=setTimeout(()=>el.hidden=true,delay);
+}
+$('#lightbox .close').onclick=()=>$('#lightbox').close();
+function hideMenu(){
+ menu.hidden=true;owner?.removeAttribute('aria-expanded');owner=null;
+}
+function popup(target,options,{note,right=false}={}){
+ if(owner===target){hideMenu();return}
+ hideMenu();owner=target;target.setAttribute('aria-expanded','true');
+ const r=target.getBoundingClientRect();menu.replaceChildren();
+ if(note){const p=document.createElement('p');p.textContent=note;menu.append(p)}
+ for(const [label,action,style] of options){
+  const b=document.createElement('button');b.role='menuitem';b.textContent=label;b.className=style||'';
+  b.onclick=()=>{hideMenu();action()};menu.append(b);
+ }
+ menu.hidden=false;
+ const w=menu.offsetWidth,h=menu.offsetHeight;
+ menu.style.left=Math.max(8,Math.min(right?r.right-w:r.left,innerWidth-w-8))+'px';
+ const t=r.bottom+7;
+ menu.style.top=Math.max(8,t+h>innerHeight-8?r.top-h-6:t)+'px';
+}
+document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!owner?.contains(e.target))hideMenu()});
+document.addEventListener('scroll',e=>{if(e.target!==menu)hideMenu()},true);
+document.addEventListener('keydown',e=>{
+ if(menu.hidden)return;
+ if(e.key==='Escape'){owner?.focus({preventScroll:true});hideMenu()}
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+  e.preventDefault();const bs=all('#menu button'),i=bs.indexOf(document.activeElement);
+  bs[(i+(e.key==='ArrowDown'?1:bs.length-1)+bs.length)%bs.length].focus();
+ }
+});
+let mapSummary;
+// 共享入口只对应一种已填写的类型时自动选中，名称变化不影响归属。
+function entryType(id){
+ if(!sharedFor(id))return null;
+ const names=mapSummary.byPoint.get(id).types;
+ return names.size===1?names.values().next().value:null;
+}
+function refreshMeta(){
+ $('time').textContent=library.date;
+ $('#styleTotal').textContent=library.items.length+' 张样式';
+ mapSummary=summarizeItems(library.items);
+ all('.sceneCount').forEach((el,i)=>el.textContent=mapSummary.byGroup[i].size);
+ all('.touch').forEach(t=>{
+  const p=points[t.dataset.id],{types,total}=mapSummary.byPoint.get(p.id);
+  const classes=total?Math.max(1,types.size):0;
+  t.querySelector('.styleCount').textContent=classes+'类('+total+'个)';
+  t.setAttribute('aria-label',p.name+'，'+classes+'类，'+total+'个样式');
+ });
+}
+const valueInfo=$('#valueInfo');
+let infoOwner,infoTimer;
+function hideValueInfo(){
+ clearTimeout(infoTimer);
+ infoOwner?.removeAttribute('aria-describedby');
+ infoOwner=null;valueInfo.hidden=true;
+}
+function leaveValueInfo(){
+ clearTimeout(infoTimer);
+ infoTimer=setTimeout(hideValueInfo,160);
+}
+function sceneSection(scenes){
+ const section=document.createElement('section'),heading=document.createElement('h3');
+ const count=document.createElement('span');
+ count.textContent=scenes.size;heading.append('收录场域',count);section.append(heading);
+ const list=document.createElement('ul');
+ for(const name of scenes.values()){
+  const chip=document.createElement('li');
+  chip.textContent=name;
+  list.append(chip);
+ }
+ if(scenes.size)section.append(list);
+ else{
+  const p=document.createElement('p');p.textContent='暂未收录场域';section.append(p);
+ }
+ return section;
+}
+function showValueInfo(card,index){
+ if(active||!mapSummary||!menu.hidden||$('dialog[open]'))return;
+ valueInfo.replaceChildren(sceneSection(mapSummary.byGroup[index]));
+ infoOwner=card;card.setAttribute('aria-describedby','valueInfo');
+ valueInfo.hidden=false;valueInfo.scrollTop=0;
+ // 浮层位于缩放画布外，优先避开右侧流程。两侧都放不下时改用上下方。
+ const r=card.getBoundingClientRect(),gap=12,roomLeft=r.left-2*gap;
+ valueInfo.style.maxWidth=expanded.size&&roomLeft>=176?Math.floor(roomLeft)+'px':'';
+ const w=valueInfo.offsetWidth;
+ const before=r.left-w-gap,after=r.right+gap;
+ const fitsLeft=before>=gap,fitsRight=after+w<=innerWidth-gap;
+ const clampX=x=>Math.max(gap,Math.min(x,innerWidth-w-gap));
+ let x,y;
+ valueInfo.style.maxHeight='';
+ if(fitsLeft||fitsRight){
+  x=fitsLeft&&(!fitsRight||expanded.size)?before:after;
+  y=Math.max(gap,Math.min(r.top,innerHeight-gap-valueInfo.offsetHeight));
+ }else{
+  const above=r.top>innerHeight-r.bottom;
+  const space=(above?r.top:innerHeight-r.bottom)-2*gap;
+  valueInfo.style.maxHeight=Math.max(60,Math.min(420,space))+'px';
+  x=clampX(r.left+(r.width-w)/2);
+  y=above?r.top-gap-valueInfo.offsetHeight:r.bottom+gap;
+ }
+ valueInfo.style.left=Math.round(x)+'px';valueInfo.style.top=Math.round(y)+'px';
+}
+function bindValueInfo(card,index){
+ const enter=()=>{
+  clearTimeout(infoTimer);
+  if(infoOwner===card)return;
+  hideValueInfo();
+  infoTimer=setTimeout(()=>showValueInfo(card,index),260);
+ };
+ card.onpointerenter=e=>{if(e.pointerType!=='touch')enter()};
+ card.onpointerleave=leaveValueInfo;
+ card.onfocus=()=>{if(card.matches(':focus-visible'))enter()};
+ card.onblur=hideValueInfo;
+}
+valueInfo.onpointerenter=()=>clearTimeout(infoTimer);
+valueInfo.onpointerleave=leaveValueInfo;
+document.addEventListener('pointerdown',e=>{if(!valueInfo.contains(e.target))hideValueInfo()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideValueInfo()});
+window.addEventListener('blur',hideValueInfo);
+scroller.addEventListener('scroll',hideValueInfo);
+// 连线随第一阶段的实际行数伸缩。任务分支连接第二列的两个出口。
+function stageWire(rows){
+ let d='M0 .5H36M211 .5H247';
+ if(rows>1)d+='M18.5 .5v'+54*(rows-1);
+ for(let r=1;r<rows;r++)d+='M0 '+(54*r+.5)+'H18.5';
+ return '<svg class="wire" width="247" height="'+(54*(rows-1)+1)+'" aria-hidden="true"><path d="'+d+'" stroke="var(--green)" fill="none"/></svg>';
+}
+function buildMap(){
+ groups.forEach(([kind,name,stages],i)=>{
+  const html=stages.map(([title,...names],s)=>{
+   const tags=names.map((name,k)=>{
+    const id=pointId(i,s,k),solid=points[id].solid;
+    return '<button class="touch'+(solid?'':' dashed')+'" data-id="'+id+'" '+(solid?'':'aria-disabled="true"')+'>'+name+'<span class="styleCount"></span></button>';
+   }).join('');
+   const fork=i===1&&s===0
+    ?'<svg class="taskFork" width="36" height="55" aria-hidden="true"><path d="M0 .5H36M18.5 .5V54.5M0 54.5H36" stroke="currentColor" fill="none"/></svg>':'';
+   return '<div class="stage"><h2><span>0'+(s+1)+'</span>'+title+'</h2><div class="points">'+tags+fork+'</div></div>';
+  }).join('');
+  flowBoard.insertAdjacentHTML('beforeend',
+   '<div class="stem"></div><button class="value" aria-controls="branch'+i+'">'+
+   '<span class="kind"><img alt="">'+kind+'<img alt=""></span><strong>'+name+'</strong>'+
+   '<span class="stats">收录场域<b class="sceneCount">0</b></span></button>'+
+   '<section class="branch'+(i===1?' task':'')+'" id="branch'+i+'" aria-label="'+name+'流程" inert>'+
+   stageWire(i===1?2:stages[0].length-1)+html+
+   '</section><img alt="" class="link" src="assets/1-1-imgFrame134.svg">');
+ });
+ all('.value').forEach((el,i)=>{
+  bindValueInfo(el,i);
+  el.onclick=()=>{
+   if(expanded.has(i))expanded.delete(i);else expanded.add(i);
+   layout(i);remember();
+  };
+ });
+ all('.touch').forEach(t=>{
+  const p=points[t.dataset.id];
+  if(p.solid)t.onclick=()=>{remember();showPoint(p.id,true)};
+ });
+}
+function setTop(node,y){node.style.top=y+'px'}
+
+// 纵向布局只用内容本身的尺寸。两条轨道分别留出间距，展开的卡片与
+// 面板沿同一个水平连接点相交。先求最早可放置的位置，再反向分配空隙。
+function packRows(heights,open,cardHeight,gap=30){
+ const step=cardHeight+gap,values=[],branches=[];
+ let nextBranch=0;
+ for(let i=0;i<heights.length;i++){
+  const top=i?values[i-1]+step:0;
+  values[i]=top;
+  if(!open.has(i))continue;
+  const h=heights[i];
+  branches[i]=Math.max(nextBranch,top+cardHeight-h);
+  values[i]=Math.max(top,branches[i]);
+  nextBranch=branches[i]+h+gap;
+ }
+ const height=Math.max(values.at(-1)+cardHeight,nextBranch-gap);
+ let bound=height,limit=height-cardHeight;
+ for(let i=heights.length-1;i>=0;i--){
+  if(open.has(i)){
+   const last=bound-heights[i];
+   limit=Math.min(limit,last+heights[i]-cardHeight);
+   values[i]=(values[i]+limit)/2;
+   branches[i]=Math.min(last,values[i]);
+   bound=branches[i]-gap;
+  }else{
+   values[i]=(values[i]+limit)/2;
+   branches[i]=values[i];
+  }
+  limit=values[i]-step;
+ }
+ return {values,branches,height};
+}
+
+// 只把可见节点计入包围框。优先使用原尺寸，先消化边距，最后才允许滚动。
+function fitMap(width,height,viewW,viewH){
+ const scale=Math.min(1,Math.max(.8,Math.min((viewW-16)/width,(viewH-16)/height)));
+ function axis(size,available,margin){
+  const used=size*scale,overflow=used>available+.01;
+  const length=overflow?Math.ceil(used+margin*2):available;
+  return {length,offset:(length-used)/2,overflow};
+ }
+ return {scale,x:axis(width,viewW,24),y:axis(height,viewH,24)};
+}
+
+function fitWorld(width,height){
+ // 先按无滚动条的容器尺寸计算。某个方向溢出后，用实际剩余空间再次测量，
+ // 避免系统非悬浮滚动条挤出另一条滚动条。无溢出方向始终跟随容器。
+ let viewW=scroller.offsetWidth,viewH=scroller.offsetHeight,fit;
+ for(let pass=0;pass<3;pass++){
+  fit=fitMap(width,height,viewW,viewH);
+  world.style.width=fit.x.overflow?fit.x.length+'px':'100%';
+  world.style.height=fit.y.overflow?fit.y.length+'px':'100%';
+  if(scroller.clientWidth===viewW&&scroller.clientHeight===viewH)break;
+  viewW=scroller.clientWidth;viewH=scroller.clientHeight;
+ }
+ return {...fit,viewW,viewH};
+}
+// 列名和图共享横向坐标，字号保持不变。
+function placeDiagram(dx,dy,scale,anchors){
+ diagram.style.transform='translate('+dx+'px,'+dy+'px) scale('+scale+')';
+ [...columns.children].forEach((label,i)=>{
+  label.style.transform='translateX('+(dx+anchors[i]*scale)+'px)';
+ });
+}
+function layoutIssues(){
+ const height=issueBoard.offsetHeight;
+ const {x,y,scale}=fitWorld(issueBoard.offsetWidth,height);
+ // 画板 4 以整个面板为中心。空间不足时先让出表头，保留滚动边距。
+ const top=y.overflow?y.offset:Math.min(y.offset,Math.max(8,y.offset-$('#mapHead').offsetHeight/2));
+ placeDiagram(x.offset,top,scale,[0,257,466,706]);
+ setTop(subject,(height-subject.offsetHeight)/2);
+ syncColumns();
+}
+function layout(changed=-1){
+ hideValueInfo();
+ if(matchMedia('(max-width:720px)').matches){
+  map.classList.toggle('collapsed',issueBoard.hidden&&!expanded.size);
+  all('.value').forEach((card,i)=>{
+   const on=expanded.has(i),imgs=card.querySelectorAll('img');
+   card.classList.toggle('open',on);card.setAttribute('aria-expanded',on);
+   $('#branch'+i).inert=!on;
+   imgs[0].src='assets/1-1-img'+(on?'2':'')+'.svg';
+   imgs[1].src='assets/1-1-img'+(on?'3':'1')+'.svg';
+  });
+  return;
+ }
+ if(!issueBoard.hidden){
+  map.classList.add('instant');
+  layoutIssues();
+  world.offsetHeight;
+  map.classList.remove('instant');
+  return;
+ }
+ const panels=all('.branch'),values=all('.value'),links=all('.link'),stems=all('.stem');
+ const cardH=values[0].offsetHeight,heights=panels.map(el=>el.offsetHeight);
+ const rows=packRows(heights,expanded,cardH);
+ const v=rows.values,b=rows.branches;
+ const left=subject.offsetLeft;
+ const right=expanded.size?Math.max(...panels.map((el,i)=>expanded.has(i)?el.offsetLeft+el.offsetWidth:0)):
+  $('#flows').offsetLeft+$('#flows svg').width.baseVal.value;
+ const {x,y,scale,viewW,viewH}=fitWorld(right-left,rows.height);
+ const animate=changed>=0;
+ map.classList.toggle('instant',!animate);
+ map.classList.toggle('collapsed',!expanded.size);
+ placeDiagram(x.offset-left*scale,y.offset,scale,[left+18,values[0].offsetLeft+15,panels[0].offsetLeft+26]);
+ const center=(v[0]+v.at(-1)+cardH)/2;
+ setTop(subject,center-subject.offsetHeight/2);
+ setTop($('#tree'),v[0]+cardH/2-1);
+ $('#tree').style.height=(v.at(-1)-v[0]+2)+'px';
+ setTop($('#flows'),v[0]+24);
+ $('#flows').style.opacity=expanded.size?0:1;
+ $('#flows').setAttribute('aria-hidden',!!expanded.size);
+ values.forEach((el,i)=>{
+  const on=expanded.has(i),panel=panels[i],mid=v[i]+cardH/2;
+  setTop(el,v[i]);setTop(links[i],mid-3);setTop(stems[i],mid-1);setTop(panel,b[i]);
+  el.classList.toggle('open',on);el.setAttribute('aria-expanded',on);
+  const imgs=el.querySelectorAll('img');
+  imgs[0].src='assets/1-1-img'+(on?'2':'')+'.svg';imgs[1].src='assets/1-1-img'+(on?'3':'1')+'.svg';
+  panel.inert=!on;links[i].style.opacity=on?1:0;
+ });
+ if(!animate){world.offsetHeight;map.classList.remove('instant')}
+ // 能一屏展示时清除历史滚动。溢出时只移动足以看到刚展开分支的距离。
+ const reveal=(axis,scroll,lo,hi,available)=>{
+  if(!axis.overflow)return 0;
+  const a=axis.offset+lo*scale-12,z=axis.offset+hi*scale+12;
+  return Math.min(a,Math.max(scroll,z-available));
+ };
+ if(!x.overflow)scroller.scrollLeft=0;
+ if(!y.overflow)scroller.scrollTop=0;
+ if(animate&&expanded.has(changed)&&(x.overflow||y.overflow)){
+  const panel=panels[changed],start=panel.offsetLeft-left;
+  const targetX=reveal(x,scroller.scrollLeft,start,start+panel.offsetWidth,viewW);
+  const targetY=reveal(y,scroller.scrollTop,b[changed],b[changed]+heights[changed],viewH);
+  scroller.scrollTo({top:targetY,left:targetX,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ }
+ syncColumns();
+}
+function syncColumns(){columns.style.transform='translateX('+(-scroller.scrollLeft)+'px)'}
+scroller.onscroll=syncColumns;
+window.addEventListener('resize',()=>{hideMenu();layout()});
+function remember(){
+ if(active)return history.replaceState({id:active.id,full,subtypeFilter,sceneFilter,y:feed.scrollTop},'',pageUrl('#point/'+active.id));
+ const state={open:[...expanded],y:scroller.scrollTop,x:scroller.scrollLeft};
+ if(!issueBoard.hidden)state.flowPosition=history.state?.flowPosition;
+ history.replaceState(state,'',pageUrl(issueBoard.hidden?'#map':'#issues'));
+}
+function showMap({open=[0],x=0,y=0}={},issues=false,write=true){
+ sceneFilter=null;active=null;hideMenu();expanded=new Set(open);
+ document.body.classList.remove('inside');map.inert=false;$('#detail').inert=true;
+ map.classList.toggle('issues',issues);
+ map.classList.toggle('collapsed',!issues&&!expanded.size);
+ flowBoard.hidden=issues;issueBoard.hidden=!issues;
+ const visibleBoard=issues?issueBoard:flowBoard;
+ viewButtons.forEach(button=>button.setAttribute('aria-pressed',button.getAttribute('aria-controls')===visibleBoard.id));
+ columns.replaceChildren(...(issues?issueLabels:flowLabels).map(text=>{
+  const span=document.createElement('span');span.textContent=text;return span;
+ }));
+ scroller.setAttribute('aria-label',issues?'京豆问题地图':'京豆流程地图');
+ document.title=siteTitle;layout();scroller.scrollLeft=x;scroller.scrollTop=y??0;syncColumns();
+ if(write)remember();
+ setTimeout(()=>{if(!active)clearCards()},230);
+}
+viewButtons.forEach(button=>button.onclick=()=>{
+ if(button.getAttribute('aria-pressed')==='true')return;
+ const issues=button.getAttribute('aria-controls')===issueBoard.id;
+ remember();
+ const {open,x,y,flowPosition}=history.state;
+ const next=issues?{open,flowPosition:{x,y}}:{open,...flowPosition};
+ history.pushState(next,'',issues?'#issues':'#map');
+ showMap(next,issues,false);
+});
+function showPoint(id,push=false,restore=false,y=0,subtype=entryType(id),scene=null){
+ sceneFilter=scene;
+ if(sceneFilter)subtype=null;
+ const p=points[id];if(!p?.solid)return showMap();
+ active=p;full=restore;hideMenu();hideValueInfo();
+ subtypeFilter=subtype;
+ history[push?'pushState':'replaceState']({id,full,y,subtypeFilter,sceneFilter},'',pageUrl('#point/'+id));
+ document.title=p.name+' · '+siteTitle;
+ document.body.classList.add('inside');$('#map').inert=true;$('#detail').inert=false;
+ $('#parent').textContent=p.group;$('#phase').textContent=p.stage;
+ $('#point span').textContent=p.name;
+ const siblings=Object.values(points).filter(t=>t.g===p.g&&t.s===p.s&&t.solid);
+ $('#point').disabled=$('#point img').hidden=siblings.length<2;
+ $('#point').onclick=e=>popup(e.currentTarget,siblings.map(t=>[t.name,()=>showPoint(t.id,false,full),id===t.id?'checked':'']));
+ renderFeed();feed.scrollTop=y;
+}
+$('#root').onclick=()=>showMap();$('#parent').onclick=()=>showMap({open:[active.g]});
+function restoreRoute(){
+ all('dialog[open]').forEach(d=>d.close());const st=history.state||{};
+ const original=location.hash.split('?')[0].split('/')[1],id=canonicalPoint(original);
+ if(points[id]?.solid){
+  const legacy=st.sourceFilter??st.rewardFilter;
+  const filter=original!==id?null:legacy?st.subtypeFilter??entryType(legacy):st.subtypeFilter;
+  const incoming=Object.hasOwn(st,'sceneFilter')?st.sceneFilter:new URLSearchParams(location.hash.split('?')[1]).get('scene');
+  const scene=incoming&&libraryRows(id).some(row=>row.point===id&&mainScene(row.scene)===mainScene(incoming))?incoming:null;
+  showPoint(id,false,!!st.full,st.y||0,filter,scene);
+ }
+ else showMap(st,location.hash==='#issues',false);
+}
+window.onpopstate=restoreRoute;
+history.scrollRestoration='manual';
+window.onpagehide=remember;
+function clearCards(){cards.replaceChildren()}
+function fillPhoto(button,item){
+ const image=new Image();
+ image.alt=item.scene;image.loading='lazy';image.decoding='async';
+ image.src=full?item.src:item.focus;
+ image.onerror=()=>{if(image.isConnected)button.textContent='图片未加载，点击查看全貌'};
+ button.replaceChildren(image);
+}
+function updateMode(){
+ cards.classList.toggle('full',full);$('#switch span').textContent=full?'聚焦当前模块':'展示页面全貌';
+}
+// 所有触点共用一行细分类型筛选。null 表示全部，空字符串表示未分类。
+function scopedRows(){
+ const rows=libraryRows(active.id);
+ return sceneFilter?rows.filter(row=>mainScene(row.scene)===mainScene(sceneFilter)&&row.point===active.id):rows;
+}
+function feedItems(rows=scopedRows()){
+ const selected=subtypeFilter===null?rows:rows.filter(row=>subtypeOf(row)===subtypeFilter);
+ return groupByScene(selected);
+}
+function renderFilters(){
+ const bar=$('#subtypeFilters'),rows=scopedRows();
+ const scope=$('#scope');
+ scope.hidden=!sceneFilter;
+ if(sceneFilter)scope.textContent=sceneFilter+' · '+rows.length+' 张　×';
+ scope.onclick=()=>{sceneFilter=null;subtypeFilter=null;feed.scrollTop=0;renderFeed();remember()};
+ const counts=countSubtypes(rows);
+ const show=counts.size-Number(counts.has(''))>=2;
+ if(subtypeFilter!==null&&(!show||!counts.has(subtypeFilter))){
+  subtypeFilter=show?entryType(active.id):null;remember();
+ }
+ bar.replaceChildren();
+ bar.hidden=!show;
+ if(!show)return feedItems(rows);
+ const options=[[null,'全部',rows.length]];
+ for(const [type,count] of counts){
+  if(type)options.push([type,['全部','未分类'].includes(type)?'「'+type+'」':type,count]);
+ }
+ if(counts.has(''))options.push(['','未分类',counts.get('')]);
+ for(const [key,label,count] of options){
+  const btn=document.createElement('button'),name=document.createElement('span'),total=document.createElement('b');
+  btn.setAttribute('aria-pressed',key===subtypeFilter);
+  name.textContent=label;name.title=label;total.textContent=count;
+  btn.append(name,total);
+  btn.onclick=()=>{
+   if(key===subtypeFilter)return;
+   subtypeFilter=key;
+   renderFeed();feed.scrollTop=0;remember();
+  };
+  bar.append(btn);
+ }
+ return feedItems(rows);
+}
+function renderFeed(){
+ clearCards();updateMode();
+ const list=renderFilters();
+ $('#switch').hidden=!list.length;
+ $('#empty').hidden=!!list.length;
+ for(const item of list){
+  const tile=document.createElement('article');tile.className='tile';
+  const photo=document.createElement('button'),tag=document.createElement('span');
+  photo.className='photo';tag.className='tag';
+  photo.setAttribute('aria-label','查看'+item.scene+'页面全貌');
+  photo.record=item;photo.onclick=()=>view(item);
+  tag.textContent=item.scene;tag.title=item.scene;
+  tile.append(photo,tag);cards.append(tile);fillPhoto(photo,item);
+ }
+}
+$('#switch').onclick=()=>{
+ full=!full;updateMode();remember();
+ all('.photo').forEach(button=>fillPhoto(button,button.record));
+};
+const viewer=$('#lightbox'),zoomArea=$('.zoom'),zoomImage=$('.zoom img');
+let sequence=[],cursor=-1,previewRevision=0;
+function view(item){
+ sequence=feedItems();
+ const start=sequence.findIndex(row=>row.id===item.id);
+ if(start<0)return;
+ zoomArea.classList.remove('large');$('#actual').textContent='实际大小';
+ $('#pager').hidden=sequence.length<2;
+ viewer.showModal();
+ showPreview(start);
+}
+function positionImage(){
+ const item=sequence[cursor],big=zoomArea.classList.contains('large');
+ if(!item)return;
+ zoomArea.scrollTop=big?zoomImage.height*item.crop[1]-40:0;
+ zoomArea.scrollLeft=big?zoomImage.width*item.crop[0]-40:0;
+}
+async function showPreview(index){
+ if(index<0||index>=sequence.length)return;
+ const revision=++previewRevision,item=sequence[index];
+ cursor=index;
+ $('#previous').disabled=index===0;$('#next').disabled=index===sequence.length-1;
+ $('#position').textContent=(index+1)+' / '+sequence.length;
+ const caption=[item.scene,subtypeOf(item)].filter(Boolean).join(' · ');
+ $('#lightbox h2').textContent=caption;$('#lightbox h2').title=caption;
+ const note=$('#note');
+ note.hidden=!item.issue;note.textContent=item.issue?'问题标注 · '+item.issue:'';
+ zoomImage.removeAttribute('src');
+ zoomImage.alt=caption;
+ try{
+  const probe=new Image();probe.src=item.src;await probe.decode();
+  if(revision!==previewRevision||!viewer.open)return;
+  zoomImage.src=item.src;
+  requestAnimationFrame(()=>{if(revision===previewRevision)positionImage()});
+ }catch(e){
+  if(revision===previewRevision&&viewer.open){viewer.close();toast('图片加载失败，请重试')}
+ }
+}
+$('#previous').onclick=()=>showPreview(cursor-1);
+$('#next').onclick=()=>showPreview(cursor+1);
+document.addEventListener('keydown',event=>{
+ if(!viewer.open||event.altKey||event.ctrlKey||event.metaKey||!['ArrowLeft','ArrowRight'].includes(event.key))return;
+ event.preventDefault();showPreview(cursor+(event.key==='ArrowLeft'?-1:1));
+});
+zoomImage.onclick=$('#actual').onclick=()=>{
+ const big=zoomArea.classList.toggle('large');
+ $('#actual').textContent=big?'适应窗口':'实际大小';
+ requestAnimationFrame(positionImage);
+};
+viewer.onclose=()=>{
+ previewRevision++;sequence=[];cursor=-1;
+ zoomImage.removeAttribute('src');
+};
+buildMap();refreshMeta();restoreRoute();

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>权益·跨场域流程触点库</title>
+<link rel="icon" href="assets/1-1-imgVector.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="catalog.js"></script>
+<script defer src="model.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header>
+ <div class="logo" aria-hidden="true">京豆</div>
+ <div class="heading"><h1>权益·跨场域流程触点库</h1>
+  <div class="updated"><span>只读</span> · <span id="styleTotal"></span> · <time></time></div>
+ </div>
+ <a class="scenesLink" href="scenes.html"><svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 4h1m3 0h10M2 9h1m3 0h10M2 14h1m3 0h10"/></svg>场域清单</a>
+</header>
+<div id="surface"></div>
+<main id="map">
+ <div id="mapHead">
+  <div id="columns"><span>权益主体</span><span>功能价值</span><span>流程触点</span></div>
+  <div id="legend"><span><i></i>逻辑关联</span><span><img src="assets/1-1-img10.svg" alt="">触点流向</span><span class="drillKey"><b></b>详情下钻</span><span class="cautionKey">需关注</span></div>
+ </div>
+ <div id="scroll" tabindex="0" aria-label="京豆流程地图">
+  <div id="world"><div id="diagram">
+   <div id="subject">
+    <strong>京豆</strong>
+    <div id="mapViews" role="group" aria-label="地图视角">
+     <button type="button" aria-controls="flowBoard" aria-pressed="true">现状</button>
+     <button type="button" aria-controls="issueBoard" aria-pressed="false">问题</button>
+    </div>
+   </div>
+   <div id="flowBoard">
+    <div id="tree"></div>
+    <div id="flows" role="img" aria-label="用豆抵扣流向签到领豆，需关注。签到领豆流向做任务得豆">
+     <img src="assets/2-img7.svg" alt="">
+     <svg width="62" height="474" fill="none" aria-hidden="true">
+      <defs>
+       <linearGradient id="warningTone" x1="0" y1="1" x2="0" y2="0">
+        <stop stop-color="#ffda57"/><stop offset="1" stop-color="#ffda57" stop-opacity=".46"/>
+       </linearGradient>
+       <mask id="warningDashes" maskUnits="userSpaceOnUse" x="0" y="0" width="62" height="474">
+        <path d="M0 472H60V1H0" stroke="white" stroke-width="4" stroke-dasharray="7 5"/>
+       </mask>
+      </defs>
+      <g mask="url(#warningDashes)">
+       <path d="M0 472H60V1H0" stroke="url(#warningTone)" stroke-width="2"/>
+       <path class="pulse warning" d="M0 472H60V1H0" pathLength="100" stroke="#fff8d0"/>
+      </g>
+      <path class="pulse" d="M0 34H30V182H0" pathLength="100" stroke="#a3ffdf"/>
+     </svg>
+    </div>
+   </div>
+   <section id="issueBoard" aria-label="京豆体验问题" hidden>
+    <div class="issueWires" aria-hidden="true">
+     <img src="assets/4-img1.svg" style="left:165px;top:33px" alt="">
+     <img src="assets/4-img2.svg" style="left:368px;top:33px" alt="">
+     <img src="assets/4-img3.svg" style="left:616px;top:152px" alt="">
+     <img src="assets/4-img4.svg" style="left:616px;top:152px" alt="">
+     <img src="assets/4-img5.svg" style="left:186px;top:271px" alt="">
+     <img src="assets/4-img6.svg" style="left:186px;top:390px" alt="">
+     <img src="assets/4-img7.svg" style="left:368px;top:390px" alt="">
+     <img src="assets/4-img4.svg" style="left:616px;top:390px" alt="">
+     <img src="assets/4-img7.svg" style="left:368px;top:509px" alt="">
+     <img src="assets/4-img4.svg" style="left:616px;top:509px" alt="">
+    </div>
+    <h2 class="goal" style="grid-row:1">心智认知</h2>
+    <h3 class="dimension" style="grid-row:1">视觉标识一致性</h3>
+    <p class="issue"><img src="assets/4-imgFrame.svg" alt="">品牌资产：更新不同步，各场域新旧标识混用<img src="assets/4-imgFrame1.svg" alt=""></p>
+    <h3 class="dimension" style="grid-row:2">权益价值感知</h3>
+    <p class="issue"><img src="assets/4-imgFrame2.svg" alt="">获豆反馈：用户难以确认获豆数量或到账状态<img src="assets/4-imgFrame1.svg" alt=""></p>
+    <p class="issue"><img src="assets/4-imgFrame2.svg" alt="">用豆反馈：用户难以感知京豆带来的实际节省<img src="assets/4-imgFrame1.svg" alt=""></p>
+    <h2 class="goal" style="grid-row:4">体验连贯</h2>
+    <h3 class="dimension" style="grid-row:4">跨场域流程衔接</h3>
+    <p class="issue"><img src="assets/4-imgFrame2.svg" alt="">获豆与用豆缺少双向引导，权益体验未形成闭环<img src="assets/4-imgFrame1.svg" alt=""></p>
+    <h2 class="goal" style="grid-row:5">能力复用</h2>
+    <h3 class="dimension" style="grid-row:5">组件适配灵活性</h3>
+    <p class="issue"><img src="assets/4-imgFrame.svg" alt="">同类需求因尺寸差异衍生众多样式，增加维护成本<img src="assets/4-imgFrame1.svg" alt=""></p>
+   </section>
+  </div></div>
+ </div>
+ <aside id="valueInfo" role="tooltip" hidden></aside>
+</main>
+<main id="detail" inert>
+ <nav aria-label="分级导航"><button id="root">京豆</button><span>/</span><button id="parent"></button><span>/</span><button disabled id="phase"></button></nav>
+ <div id="feed">
+  <div class="titlebar">
+   <h2><button id="point" aria-haspopup="menu"><span></span><img src="assets/3-1-imgFrame1.svg" alt="切换触点"></button></h2>
+   <button id="switch"><img src="assets/3-2-1-imgFrame1.svg" alt=""><span>展示页面全貌</span></button>
+  </div>
+  <button id="scope" title="取消场域筛选" hidden></button>
+  <div class="filterRow" id="subtypeFilters" role="group" aria-label="细分类型" hidden></div>
+  <p id="empty" hidden>此触点暂未收录样式</p>
+  <div id="cards"></div>
+ </div>
+</main>
+<div id="menu" role="menu" hidden></div>
+<dialog id="lightbox" aria-label="查看页面全貌">
+ <div class="dialogHead"><h2 aria-live="polite"></h2>
+  <div id="pager" hidden>
+   <button id="previous" aria-label="上一张" title="上一张（←）">‹</button>
+   <span id="position" aria-live="polite"></span>
+   <button id="next" aria-label="下一张" title="下一张（→）">›</button>
+  </div>
+  <button id="actual">实际大小</button><button class="close" aria-label="关闭">×</button></div>
+ <div id="note" hidden></div>
+ <div class="zoom"><img alt="页面全貌"></div>
+</dialog>
+<div id="toast" hidden role="status"></div>
+</body>
+</html>
