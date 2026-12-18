@@ -195,11 +195,10 @@ dialog button:disabled{opacity:.4}
  #actual{padding-inline:4px}
 }
 /* 独立浏览版 */
-.logo{height:54px;width:54px;border-radius:15px;background:#8cdfbf;color:#15392f;font-weight:700;letter-spacing:.02em;font-size:18px}
+.logo{height:54px;width:54px;flex:none;border-radius:15px;background:#8cdfbf;color:#15392f}
+.logo svg{width:60%;height:60%;display:block}
 .updated{letter-spacing:.01em}
 .updated span:first-child{color:#8cdfbf}
-.scenesLink{margin-left:auto;display:flex;align-items:center;gap:8px;border:1px solid var(--border);padding:9px 14px;border-radius:9px;font-size:13px;color:var(--fg);text-decoration:none;white-space:nowrap}
-.scenesLink:hover,.scenesLink:focus-visible{color:#97e3c5;border-color:#8cdfbf}
 #scope{color:#a6eaca;border-radius:8px;background:#284039;padding:8px 14px;margin-bottom:26px}
 #empty{padding:80px 16px;text-align:center;color:var(--muted)}
 #note{color:#eddca5;font-size:13px;max-width:420px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px}
@@ -210,10 +209,9 @@ nav button:disabled,nav span:last-of-type{color:#9499a4}
 @media(max-width:720px){
  :root{--head:86px}
  header{gap:12px}
- .logo{width:40px;height:40px;font-size:14px;border-radius:11px}
+ .logo{width:40px;height:40px;border-radius:11px}
  h1{font-size:clamp(16px,3.6vw,21px)}
  .updated{font-size:11px}
- .scenesLink{font-size:12px;padding:8px 10px;gap:5px}
  #surface{border-radius:18px 18px 0 0}
  #mapHead{display:none}
  #world,#diagram{position:static;transform:none!important;height:auto!important;width:100%!important;overflow:visible}
@@ -253,10 +251,7 @@ nav button:disabled,nav span:last-of-type{color:#9499a4}
  nav{gap:8px;font-size:11px}
 }
 @media(max-width:480px){
- .logo{display:none}
- header{gap:6px}
- .scenesLink{padding:7px 9px}
- .scenesLink svg{display:none}
+ header{gap:10px}
  #pager{order:5}
 }
 @media(min-width:396px) and (max-width:720px){
