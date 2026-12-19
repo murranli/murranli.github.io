@@ -36,25 +36,34 @@ main[inert]{pointer-events:none;opacity:0;visibility:hidden;transition:opacity .
 #world{position:relative;overflow:clip;user-select:none}
 #diagram{position:absolute;inset:0;transform-origin:0 0;transition:transform var(--move)}
 #subject,.value,.branch,#flows,#tree,.stem,.link{position:absolute;transition:top var(--move),height var(--move),opacity .2s,background .14s,border-color .14s}
-#map.instant *{transition:none!important}
+#map.instant :is(#diagram,#subject,#tree,#flows,.stem,.link,.branch,.value,#columns span){transition:none!important}
 #subject,.value{border:1px solid var(--border);border-radius:14px;display:flex;flex-direction:column;gap:6px;align-items:stretch;background:var(--panel)}
-#subject{left:30px;width:166px;height:110px;padding:16px;gap:16px}
+#subject{left:30px;width:166px;height:110px;padding:16px;gap:16px;z-index:2}
 #subject strong{font-size:24px;line-height:32px}
 .kind{display:flex;gap:7px;align-items:center;font-size:13px;color:var(--muted);line-height:20px}
 #subject:after{content:"";position:absolute;width:27px;height:2px;background:var(--border);left:100%;top:calc(50% - 1px)}
 #subject:before{content:"";position:absolute;z-index:1;right:-5px;top:calc(50% - 4px);width:8px;height:8px;background:url(assets/1-1-img8.svg)}
-#mapViews{display:flex;height:28px;border-radius:7px;background:var(--bg);box-shadow:0 0 0 1px var(--border)}
-#mapViews button{flex:1;border-radius:7px;color:var(--muted);font-size:13px;line-height:19px;font-weight:500}
-#mapViews button:hover{color:var(--fg);background:var(--card)}
-#mapViews button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+#mapViews{position:relative;display:flex;height:28px;border-radius:7px;background:var(--bg);box-shadow:0 0 0 1px var(--border)}
+#mapViews:before{content:"";position:absolute;inset:0 50% 0 0;border-radius:inherit;background:var(--fg);pointer-events:none}
+#map[data-ready] #mapViews:before{transition:transform 240ms var(--ease)}
+.issues #mapViews:before{transform:translateX(100%)}
+#mapViews button{position:relative;flex:1;border-radius:7px;color:var(--muted);font-size:13px;line-height:19px;font-weight:500}
+#mapViews button:hover{color:var(--fg)}
+#mapViews button[aria-pressed=true]{color:var(--bg)}
+/* 同时保留两棵树的布局尺寸，退出的视角立即停用，淡出后隐藏。 */
+#flowBoard{position:absolute;inset:0}
+#map #flowBoard[hidden]{display:block!important}
+#map #issueBoard[hidden]{display:grid!important}
+#map[data-ready] :is(#flowBoard,#issueBoard){transition:opacity 260ms ease,visibility 0s}
+#map :is(#flowBoard,#issueBoard)[hidden]{visibility:hidden;pointer-events:none;opacity:0}
+#map[data-ready] :is(#flowBoard,#issueBoard)[hidden]{transition:opacity 160ms ease-out,visibility 0s 160ms}
 /* 画板 4 的节点和原稿连线共用同一坐标系，随地图整体缩放 */
-.issues #subject{left:0;z-index:1}
 .issues #subject:before,.issues #subject:after,.issues #legend span:not(:first-child){display:none}
 .issues #mapHead:after{background:url(assets/1-1-imgVector104.svg) center repeat-x}
 .issues #legend{top:41px}
 .issues #legend span{gap:9px}
 .issues #legend i{height:2px;width:24px;background:url(assets/1-1-img9.svg) center no-repeat}
-#issueBoard{position:absolute;inset:0 auto auto 0;display:grid;grid-template-columns:166px 43px 160px 50px 198px 69px 582px;grid-template-rows:repeat(5,68px);row-gap:51px;width:max-content;align-items:center}
+#issueBoard{position:absolute;inset:0 auto auto 30px;display:grid;grid-template-columns:166px 43px 160px 50px 198px 69px minmax(0,1fr);grid-template-rows:repeat(5,68px);row-gap:51px;width:var(--issue-width,1268px);align-items:center}
 .issueWires{position:absolute;inset:0;z-index:-1;pointer-events:none}
 .issueWires img{position:absolute}
 .goal,.dimension,.issue{display:flex;align-items:center;margin:0;border:1px solid var(--border);border-radius:12px;background:var(--panel);font-size:16px;line-height:23px;font-weight:500}
@@ -214,8 +223,12 @@ nav button:disabled,nav span:last-of-type{color:#9499a4}
  .updated{font-size:11px}
  #surface{border-radius:18px 18px 0 0}
  #mapHead{display:none}
+ #scroll{scrollbar-gutter:stable}
  #world,#diagram{position:static;transform:none!important;height:auto!important;width:100%!important;overflow:visible}
  #diagram{padding:16px 16px 24px}
+ #flowBoard{position:static}
+ #map :is(#flowBoard,#issueBoard)[hidden]{display:none!important}
+ @starting-style{#map[data-ready] :is(#flowBoard,#issueBoard){opacity:0}}
  #subject{position:sticky;top:0!important;display:flex;flex-direction:row;align-items:center;justify-content:space-between;width:100%;height:64px;border:0;border-radius:0;padding:0 0 10px;z-index:3;left:0}
  #subject strong{font-size:22px}
  #subject:before,#subject:after,#tree,.stem,.link,.issueWires,.wire,.taskFork,#flows>*{display:none}

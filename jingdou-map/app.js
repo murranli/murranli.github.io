@@ -207,8 +207,8 @@ function packRows(heights,open,cardHeight,gap=30){
 }
 
 // 只把可见节点计入包围框。优先使用原尺寸，先消化边距，最后才允许滚动。
-function fitMap(width,height,viewW,viewH){
- const scale=Math.min(1,Math.max(.8,Math.min((viewW-16)/width,(viewH-16)/height)));
+function fitMap(width,height,viewW,viewH,scaleWidth=width){
+ const scale=Math.max(.8,Math.min(1,(viewW-16)/scaleWidth,(viewH-16)/height));
  function axis(size,available,margin){
   const used=size*scale,overflow=used>available+.01;
   const length=overflow?Math.ceil(used+margin*2):available;
@@ -217,12 +217,18 @@ function fitMap(width,height,viewW,viewH){
  return {scale,x:axis(width,viewW,24),y:axis(height,viewH,24)};
 }
 
+const minIssueWidth=990; // 前三列和连线占 686px，问题卡至少 304px，可放两行文字。
 function fitWorld(width,height){
+ // 全收起时仍以内容居中，为右侧问题树预留对称的缩放空间。
+ const scaleWidth=Math.max(width,2*minIssueWidth-width);
  // 先按无滚动条的容器尺寸计算。某个方向溢出后，用实际剩余空间再次测量，
  // 避免系统非悬浮滚动条挤出另一条滚动条。无溢出方向始终跟随容器。
  let viewW=scroller.offsetWidth,viewH=scroller.offsetHeight,fit;
  for(let pass=0;pass<3;pass++){
-  fit=fitMap(width,height,viewW,viewH);
+  fit=fitMap(width,height,viewW,viewH,scaleWidth);
+  if(width<minIssueWidth&&!fit.x.overflow){
+   fit.x.offset=Math.min(fit.x.offset,Math.max(8,viewW-minIssueWidth*fit.scale-8));
+  }
   world.style.width=fit.x.overflow?fit.x.length+'px':'100%';
   world.style.height=fit.y.overflow?fit.y.length+'px':'100%';
   if(scroller.clientWidth===viewW&&scroller.clientHeight===viewH)break;
@@ -230,21 +236,30 @@ function fitWorld(width,height){
  }
  return {...fit,viewW,viewH};
 }
+// 沿用现状图的坐标和缩放，包括滚动条所占的宽度。仅按问题树的实际范围调整可滚动区域。
+function fitIssues({x,y,scale,viewW},center){
+ const scroll=history.state?.flowPosition;
+ x.offset=Math.max(0,x.offset-(scroll?.x||0));
+ const width=Math.max(minIssueWidth,Math.min(1268,(viewW-x.offset-8)/scale));
+ issueBoard.style.setProperty('--issue-width',width+'px');
+ const right=x.offset+width*scale;
+ x.overflow=right>viewW+.01;
+ world.style.width=x.overflow?Math.ceil(right+24)+'px':'100%';
+
+ const h=issueBoard.offsetHeight*scale,available=scroller.clientHeight;
+ const desired=y.offset+center*scale-(scroll?.y||0)-h/2;
+ y.overflow=h>available+.01;
+ world.style.height=y.overflow?Math.ceil(h+48)+'px':'100%';
+ const gap=Math.min(8,(available-h)/2);
+ const top=y.overflow?24:Math.max(gap,Math.min(desired,available-h-gap));
+ y.offset=top+h/2-center*scale;
+}
 // 列名和图共享横向坐标，字号保持不变。
 function placeDiagram(dx,dy,scale,anchors){
  diagram.style.transform='translate('+dx+'px,'+dy+'px) scale('+scale+')';
  [...columns.children].forEach((label,i)=>{
   label.style.transform='translateX('+(dx+anchors[i]*scale)+'px)';
  });
-}
-function layoutIssues(){
- const height=issueBoard.offsetHeight;
- const {x,y,scale}=fitWorld(issueBoard.offsetWidth,height);
- // 画板 4 以整个面板为中心。空间不足时先让出表头，保留滚动边距。
- const top=y.overflow?y.offset:Math.min(y.offset,Math.max(8,y.offset-$('#mapHead').offsetHeight/2));
- placeDiagram(x.offset,top,scale,[0,257,466,706]);
- setTop(subject,(height-subject.offsetHeight)/2);
- syncColumns();
 }
 function layout(changed=-1){
  hideValueInfo();
@@ -259,13 +274,6 @@ function layout(changed=-1){
   });
   return;
  }
- if(!issueBoard.hidden){
-  map.classList.add('instant');
-  layoutIssues();
-  world.offsetHeight;
-  map.classList.remove('instant');
-  return;
- }
  const panels=all('.branch'),values=all('.value'),links=all('.link'),stems=all('.stem');
  const cardH=values[0].offsetHeight,heights=panels.map(el=>el.offsetHeight);
  const rows=packRows(heights,expanded,cardH);
@@ -273,13 +281,18 @@ function layout(changed=-1){
  const left=subject.offsetLeft;
  const right=expanded.size?Math.max(...panels.map((el,i)=>expanded.has(i)?el.offsetLeft+el.offsetWidth:0)):
   $('#flows').offsetLeft+$('#flows svg').width.baseVal.value;
- const {x,y,scale,viewW,viewH}=fitWorld(right-left,rows.height);
+ const center=(v[0]+v.at(-1)+cardH)/2;
+ const fit=fitWorld(right-left,rows.height);
+ if(!issueBoard.hidden)fitIssues(fit,center);
+ const {x,y,scale,viewW,viewH}=fit;
  const animate=changed>=0;
  map.classList.toggle('instant',!animate);
- map.classList.toggle('collapsed',!expanded.size);
- placeDiagram(x.offset-left*scale,y.offset,scale,[left+18,values[0].offsetLeft+15,panels[0].offsetLeft+26]);
- const center=(v[0]+v.at(-1)+cardH)/2;
+ map.classList.toggle('collapsed',issueBoard.hidden&&!expanded.size);
+ const anchors=issueBoard.hidden?[values[0].offsetLeft+15,panels[0].offsetLeft+26]:
+  [left+257,left+466,left+706];
+ placeDiagram(x.offset-left*scale,y.offset,scale,[left+18,...anchors]);
  setTop(subject,center-subject.offsetHeight/2);
+ setTop(issueBoard,center-issueBoard.offsetHeight/2);
  setTop($('#tree'),v[0]+cardH/2-1);
  $('#tree').style.height=(v.at(-1)-v[0]+2)+'px';
  setTop($('#flows'),v[0]+24);
@@ -319,12 +332,17 @@ function remember(){
  if(!issueBoard.hidden)state.flowPosition=history.state?.flowPosition;
  history.replaceState(state,'',pageUrl(issueBoard.hidden?'#map':'#issues'));
 }
+let viewMotion;
 function showMap({open=[0],x=0,y=0}={},issues=false,write=true){
+ const switching=map.dataset.ready&&!active&&map.classList.contains('issues')!==issues;
+ const from=switching&&!matchMedia('(prefers-reduced-motion: reduce)').matches?subject.getBoundingClientRect():null;
+ viewMotion?.cancel();
  sceneFilter=null;active=null;hideMenu();expanded=new Set(open);
  document.body.classList.remove('inside');map.inert=false;$('#detail').inert=true;
  map.classList.toggle('issues',issues);
  map.classList.toggle('collapsed',!issues&&!expanded.size);
  flowBoard.hidden=issues;issueBoard.hidden=!issues;
+ flowBoard.inert=issues;issueBoard.inert=!issues;
  const visibleBoard=issues?issueBoard:flowBoard;
  viewButtons.forEach(button=>button.setAttribute('aria-pressed',button.getAttribute('aria-controls')===visibleBoard.id));
  columns.replaceChildren(...(issues?issueLabels:flowLabels).map(text=>{
@@ -332,6 +350,17 @@ function showMap({open=[0],x=0,y=0}={},issues=false,write=true){
  }));
  scroller.setAttribute('aria-label',issues?'京豆问题地图':'京豆流程地图');
  document.title=siteTitle;layout();scroller.scrollLeft=x;scroller.scrollTop=y??0;syncColumns();
+ if(from){
+  // 短屏或滚动后需要避让边界时，从用户点击的位置平滑移至可见范围。
+  const to=subject.getBoundingClientRect(),dy=from.top-to.top;
+  if(Math.abs(dy)>.5) viewMotion=diagram.animate(
+   [{translate:'0 '+dy+'px'},{translate:'0 0'}],{duration:280,easing:'cubic-bezier(.22,.75,.25,1)'});
+
+  for(const label of [...columns.children].slice(1).concat($('#legend'))){
+   label.animate([{opacity:0},{opacity:1}],{duration:260,easing:'ease-out'});
+  }
+ }
+ map.dataset.ready='true';
  if(write)remember();
  setTimeout(()=>{if(!active)clearCards()},230);
 }
