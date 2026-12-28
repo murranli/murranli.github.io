@@ -79,7 +79,7 @@ function renderProposals(){
  }
  rows.forEach(({title,note},i)=>{
   const article=document.createElement('article'),h=document.createElement('h3');
-  h.textContent=(i+1)+'  '+title;article.append(h);
+  h.textContent=(i+1)+'  '+title;const adjust=action('调整',null);adjust.setAttribute('aria-disabled','true');h.append(adjust);article.append(h);
   if(note){
    const box=document.createElement('p');box.className='idea';box.textContent=note;article.append(box);
   }

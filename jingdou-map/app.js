@@ -38,7 +38,9 @@ function popup(target,options,{note,right=false,anchorX}={}){
  if(note){const p=document.createElement('p');p.textContent=note;menu.append(p)}
  for(const [label,action,style] of options){
   const b=document.createElement('button');b.role='menuitem';b.textContent=label;b.className=style||'';
-  b.onclick=()=>{hideMenu();action()};menu.append(b);
+  if(action)b.onclick=()=>{hideMenu();action()};
+  else b.setAttribute('aria-disabled','true');
+  menu.append(b);
  }
  menu.hidden=false;
  const w=menu.offsetWidth,h=menu.offsetHeight;
@@ -63,6 +65,7 @@ document.addEventListener('keydown',e=>{
  }
 });
 let mapSummary;
+$('#archive').onclick=e=>popup(e.currentTarget,[['导出备份 ZIP',null],['导入备份 ZIP',null]],{right:true});
 // 共享入口只对应一种已填写的类型时自动选中，名称变化不影响归属。
 function entryType(id){
  if(!sharedFor(id))return null;
@@ -283,6 +286,7 @@ function fitIssues({x,y,scale,viewW},center){
 // 列名和图共享横向坐标，字号保持不变。
 function placeDiagram(dx,dy,scale,anchors){
  diagram.style.transform='translate('+dx+'px,'+dy+'px) scale('+scale+')';
+ map.style.setProperty('--origin-x',(dx+anchors[0]*scale)+'px');
  [...columns.children].forEach((label,i)=>{
   label.style.transform='translateX('+(dx+anchors[i]*scale)+'px)';
  });
@@ -308,7 +312,7 @@ function layout(changed=-1){
   $('#flows').offsetLeft+$('#flows svg').width.baseVal.value;
  const center=(v[0]+v.at(-1)+cardH)/2;
  const fit=fitWorld(right-left,rows.height);
- if(mode==='issues')fitIssues(fit,center);
+ if(mode==='issues'){fitIssues(fit,center);drawIssueWires()}
  if(mode==='flows'){
   const view=fitMap(scenario.offsetWidth,scenario.offsetHeight,scroller.clientWidth,scroller.clientHeight);
   Object.assign(fit,view);fit.y.offset-=center*fit.scale-scenario.offsetHeight*fit.scale/2;
@@ -357,9 +361,7 @@ function layout(changed=-1){
 }
 function syncColumns(){
  columns.style.transform='translateX('+(-scroller.scrollLeft)+'px)';
- const left=columns.firstElementChild?.getBoundingClientRect().left||0;
- $('#mode').style.left=Math.max(16,Math.min(innerWidth-110,left))+'px';
- $('#mapViews').style.left=Math.min(innerWidth-225,Math.max(8,left-20))+'px';
+ map.style.setProperty('--pan-x',scroller.scrollLeft+'px');
 }
 scroller.onscroll=syncColumns;
 window.addEventListener('resize',()=>{hideMenu();layout()});
@@ -367,7 +369,7 @@ function pointURL(id,focus){
  return '#point/'+id+(focus?'/'+focus:'')+(sceneFilter?'?scene='+encodeURIComponent(sceneFilter):'');
 }
 function remember(){
- const state={open:[...expanded],area,choices,lastMap};
+ const state={canBack:!!history.state?.canBack,open:[...expanded],area,choices,lastMap};
  if(active)Object.assign(state,{id:active.id,full,subtypeFilter,y:feed.scrollTop});
  else if(pathId)state.x=strip.scrollLeft;
  else{
@@ -379,13 +381,15 @@ function remember(){
 function selectPage(page){
  hideMenu();hideValueInfo();
  for(const el of all('main'))el.inert=el.id!==page;
+ const nav=$('#'+page+' nav');
+ if(nav)nav.scrollLeft=0;
  document.body.classList.toggle('inside',page!=='map');
  if(page!=='journey')clearStrip();
  if(page!=='detail')clearCards();
 }
 function goMap(next='map',where=area,state={}){
  remember();
- const locationState={open:[...expanded],lastMap,choices,area:where,...(next==='map'?lastMap:{}),...state};
+ const locationState={canBack:true,open:[...expanded],lastMap,choices,area:where,...(next==='map'?lastMap:{}),...state};
  history.pushState(locationState,'','#'+next+(next==='flows'&&where==='trade'?'/trade':''));
  showMap(locationState,next);
 }
@@ -417,14 +421,22 @@ function showPoint(id,push=false,restore=false,y=0,subtype=entryType(id),focus='
  if(push)remember();
  sceneFilter=scene;active=p;pathId=null;issueFocus=focus;full=restore;selectPage('detail');
  subtypeFilter=subtype;
- history[push?'pushState':'replaceState']({id,full,y,subtypeFilter,open:[...expanded],choices,area,lastMap},'',pointURL(id,focus));
+ history[push?'pushState':'replaceState']({canBack:push||!!history.state?.canBack,id,full,y,subtypeFilter,open:[...expanded],choices,area,lastMap},'',pointURL(id,focus));
  document.title=p.name+' · '+siteTitle;
  $('#parent').textContent=p.group;$('#phase').textContent=phaseName(p);
  $('#point span').textContent=p.name;
  const siblings=Object.values(points).filter(t=>t.g===p.g&&t.s===p.s&&t.solid);
  $('#point').disabled=$('#point img').hidden=siblings.length<2;
- $('#point').onclick=e=>popup(e.currentTarget,siblings.map(t=>[t.name,()=>showPoint(t.id,false,full),id===t.id?'checked':'']));
+ $('#point').onclick=e=>popup(e.currentTarget,siblings.map(t=>[t.name,()=>showPoint(t.id,true,full),id===t.id?'checked':'']));
  renderFeed();feed.scrollTop=y;
+}
+for(const nav of all('main nav')){
+ const back=action('',()=>{
+  if(history.state?.canBack)history.back();
+  else if(active)goMap('map',area,{open:[active.g],x:0,y:0});
+  else if(pathId)$('#flowHome').click();
+ },'back');
+ back.title='返回上一页';back.setAttribute('aria-label',back.title);nav.prepend(back);
 }
 $('#root').onclick=()=>goMap();$('#parent').onclick=()=>goMap('map',area,{open:[active.g],x:0,y:0});
 function restoreRoute(){
@@ -436,7 +448,7 @@ function restoreRoute(){
  if(page==='point'&&points[id]?.solid){
   const legacy=st.sourceFilter??st.rewardFilter;
   const filter=original!==id?null:legacy?st.subtypeFilter??entryType(legacy):st.subtypeFilter;
-  const issue=['IA01','IA02'].includes(focus)?focus:'';
+  const issue=Object.hasOwn(issues,focus)&&isAsset(focus)?focus:'';
   const incoming=new URLSearchParams(query).get('scene');
   const scope=incoming&&libraryRows(id).some(row=>row.point===id&&mainScene(row.scene)===mainScene(incoming))?incoming:null;
   showPoint(id,false,!!st.full,st.y||0,filter===undefined&&(issue||scope)?null:filter,issue,scope);
@@ -504,7 +516,7 @@ function renderFeed(){
  clearCards();updateMode();
  const list=renderFilters();
  const links=$('#assetLinks');links.replaceChildren();
- for(const code of ['IA01','IA02']){
+ for(const code of Object.keys(issues).filter(isAsset)){
   const key=assetPoint(active.id);
   if(assetBranches(code).includes(key)){
    const link=badgeAction(code,key,true);
@@ -512,17 +524,21 @@ function renderFeed(){
    links.append(link);
   }
  }
- $('#switch').hidden=!list.length;
- $('#empty').hidden=!!list.length;
+ $('#switch').hidden=!list.length;$('#empty').hidden=!!list.length;
  for(const item of list){
   const tile=document.createElement('article');tile.className='tile';
-  const photo=document.createElement('button'),tag=document.createElement('span');
-  photo.className='photo';tag.className='tag';
-  photo.setAttribute('aria-label','查看'+item.scene+'页面全貌');
-  photo.record=item;photo.onclick=()=>view(item);
-  tag.textContent=item.scene;tag.title=item.scene;
-  tile.append(photo,tag);cards.append(tile);fillPhoto(photo,item);
+  tile.innerHTML='<button class="photo"></button><span class="tag"></span><button class="more" aria-haspopup="menu">•••</button>';
+  const [photo,tag,more]=tile.children;photo.record=item;
+
+  photo.setAttribute('aria-label',item.scene+' · 触点详情');tag.textContent=item.scene;tag.title=item.scene;
+  more.setAttribute('aria-label','管理'+item.scene);photo.onclick=()=>inspectStyle(item);
+  more.onclick=()=>popup(more,[
+   ['查看原图',()=>view(item)],['删除样式',null,'danger']
+  ],{right:true});
+  cards.append(tile);fillPhoto(photo,item);
  }
+
+ cards.insertAdjacentHTML('beforeend','<button class="tile add" aria-disabled="true" aria-label="新增样式"><img alt="" src="assets/map/1-imgRound2.svg"></button>');
 }
 $('#switch').onclick=()=>{
  full=!full;updateMode();remember();
@@ -581,3 +597,45 @@ viewer.onclose=()=>{
  previewRevision++;sequence=[];cursor=-1;
  zoomImage.removeAttribute('src');
 };
+
+// 只展示已经公开的脱敏截图与元数据，编辑入口无写入处理器。
+function inspectStyle(item,node){
+ const modal=$('#editor'),p=points[item.point];
+ $('#editTitle').textContent=p.name;
+ $('#editCode').textContent=phaseCode(p);
+ $('#scene').textContent=$('#preview small').textContent=item.scene;
+ $('#subtype').textContent=subtypeOf(item)||'细分类型（选填）';
+ $('#source').src=item.src;$('#preview img').src=item.focus;
+ const [x,y,w,h]=item.crop;
+ Object.assign($('#selection').style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'});
+ const list=$('#linked');list.replaceChildren();
+ const codes=node?codesFor(node,item):[...new Set([...assetCodes(item),...Object.values(paths).flatMap(path=>path.nodes.filter(n=>matchesScene(n,item)).flatMap(n=>codesFor(n,item)))])];
+ if(codes.length)list.innerHTML='<h3>已关联问题</h3>';
+ for(const code of codes){
+  const block=document.createElement('div');block.className='linkedRow';
+  block.innerHTML=badge(code)+'<button aria-disabled="true">编辑</button><button aria-disabled="true">移除</button>';
+  const desc=document.createElement('p');desc.textContent=issues[code][2];block.append(desc);list.append(block);
+ }
+ modal.showModal();modal.scrollTop=0;
+}
+const permission=$('#permission');
+let hintTarget,hintTimeout;
+function hideHint(){permission.hidden=true;hintTarget=null;clearTimeout(hintTimeout)}
+function permissionHint(target){
+ hideHint();hintTarget=target;
+ (target.closest('dialog')||document.body).append(permission);
+ permission.hidden=false;
+ const rect=target.getBoundingClientRect(),width=permission.offsetWidth,height=permission.offsetHeight;
+ permission.style.left=Math.max(6,Math.min(innerWidth-width-6,rect.left+(rect.width-width)/2))+'px';
+ permission.style.top=Math.max(6,rect.top>height+12?rect.top-height-6:Math.min(rect.bottom+6,innerHeight-height-6))+'px';
+}
+for(const event of ['pointerover','focusin','click'])document.addEventListener(event,e=>{
+ const target=e.target.closest('[aria-disabled=true]');
+ if(!target)return;
+ permissionHint(target);
+ if(event==='click'){e.preventDefault();e.stopPropagation();hintTimeout=setTimeout(hideHint,1800)}
+},true);
+for(const event of ['pointerout','focusout'])document.addEventListener(event,e=>{
+ if(hintTarget?.contains(e.target)&&!hintTarget.contains(e.relatedTarget))hideHint();
+});
+for(const event of ['scroll','close','resize'])window.addEventListener(event,hideHint,true);

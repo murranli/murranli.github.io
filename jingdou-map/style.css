@@ -22,7 +22,7 @@ main[inert]{pointer-events:none;opacity:0;visibility:hidden;transition:opacity .
 #columns{position:absolute;top:45px;left:0;white-space:nowrap}
 #columns span{position:absolute;left:0;transition:transform var(--move),opacity .2s}
 .collapsed #columns span:nth-child(3){visibility:hidden;opacity:0}
-#scroll,#feed,.zoom{overflow:auto;overscroll-behavior:contain;scrollbar-color:var(--border) transparent;scrollbar-width:thin}
+#scroll,#feed,#viewport,.zoom{overflow:auto;overscroll-behavior:contain;scrollbar-color:var(--border) transparent;scrollbar-width:thin}
 #scroll{flex:1;min-height:0;min-width:0;overflow-anchor:none}
 #world{position:relative;overflow:clip;user-select:none}
 #diagram{position:absolute;inset:0;transform-origin:0 0;transition:transform var(--move)}
@@ -105,12 +105,14 @@ nav button:enabled:hover,#switch:hover,#point:enabled:hover{color:var(--green)}
 .tile:hover{background:#3b3d42}
 .tile:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--border);pointer-events:none}
 .tile:hover:after{box-shadow:inset 0 0 0 1px #747b82}
-.tile .photo{position:absolute;inset:0;margin:auto}
-.photo{display:grid;place-items:center;cursor:zoom-in;width:100%;height:100%}
+.tile .photo,.tile.add img{position:absolute;inset:0;margin:auto}
+.photo{display:grid;place-items:center;cursor:pointer;width:100%;height:100%}
 .photo img{max-width:100%;max-height:100%;object-fit:contain}
 .photo>img{position:absolute;width:100%;height:100%}
-.tag{position:absolute;right:5px;bottom:5px;max-width:calc(100% - 10px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#171b24;color:var(--fg);border-radius:4px;font-size:12px;line-height:1;font-weight:500;padding:8px 12px;pointer-events:none}
-#switch:hover img,#point:enabled:hover img{filter:brightness(1.35)}
+.tag,#preview small{position:absolute;right:5px;bottom:5px;max-width:calc(100% - 10px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#171b24;color:var(--fg);border-radius:4px;font-size:12px;line-height:1;font-weight:500;padding:8px 12px;pointer-events:none}
+.more{opacity:0;position:absolute;right:8px;top:8px;width:34px;height:30px;border-radius:8px;letter-spacing:1px;background:#171b24e8;font-weight:bold;transition:opacity .16s}
+.tile:hover .more,.more:focus-visible,.more[aria-expanded=true]{opacity:1}
+.add:hover img,#switch:hover img,#point:enabled:hover img{filter:brightness(1.35)}
 #menu{position:fixed;z-index:5;min-width:164px;padding:5px;background:#313338;box-shadow:0 12px 35px #0006;border:1px solid var(--border);border-radius:12px;font-size:14px;max-height:90dvh;overflow:auto}
 #menu button{display:flex;align-items:center;width:100%;padding:9px 12px;gap:10px;border-radius:7px;justify-content:space-between;text-align:left}
 #menu button:hover,#menu button:focus-visible{background:#41444b}
@@ -120,18 +122,42 @@ nav button:enabled:hover,#switch:hover,#point:enabled:hover{color:var(--green)}
 #toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);padding:12px 22px;background:#41454b;box-shadow:0 6px 36px #0005;border:1px solid #555b61;border-radius:12px;z-index:10;max-width:90vw;width:max-content}
 dialog{background:var(--panel);border:1px solid var(--border);color:var(--fg);border-radius:18px;padding:24px;width:420px;max-width:96vw;max-height:95dvh;box-shadow:0 24px 80px #0006}
 dialog::backdrop{background:#090b0ec2}
-.dialogHead{display:flex;align-items:center;gap:10px}
-.dialogHead h2{flex:1}
+.dialogHead,footer,#tools{display:flex;align-items:center;gap:10px}
+.dialogHead h2,.spacer{flex:1}
 dialog h2{font-size:20px;font-weight:600}
 dialog button{border-radius:7px;padding:7px 12px;color:var(--muted)}
 dialog button:not(:disabled):hover{background:var(--border);color:var(--fg)}
 .close{width:32px;height:32px;font:24px/1 Arial;padding:0}
+footer{margin-top:22px;justify-content:flex-end}
+footer button{padding:9px 22px}
+.primary{color:#10261f;background:var(--green);font-weight:600}
+dialog .primary:not(:disabled):hover{background:#76d6b4;color:#10261f}
 dialog button:disabled{opacity:.4}
+#confirm p,#route,dialog .right p{color:var(--muted);font-size:13px;margin-top:12px;overflow-wrap:anywhere}
+
+#route{margin:5px 0 20px}
+
+#viewport{display:flex;height:clamp(320px,58dvh,650px);border-radius:12px;background:var(--bg);position:relative}
+#drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;border:1px dashed var(--border);border-radius:12px;font-size:13px}
+#drop strong{color:var(--fg);font-size:16px;font-weight:500;margin-top:8px}
+#viewport.dragging{outline:2px dashed var(--green)}
+#sheet{margin:auto;position:relative;flex:none;overflow:hidden;cursor:crosshair;touch-action:none;user-select:none}
+#source{width:100%;pointer-events:none}
+#selection{position:absolute;box-shadow:0 0 0 99999px #090c10a6,inset 0 0 0 2px var(--green);cursor:move}
+#selection i{position:absolute;transform:translate(-50%,-50%);width:11px;height:11px;background:var(--fg);border:1px solid #287b62;border-radius:3px}
+#tools{gap:2px;font-size:13px;padding-top:8px}
+#tools button{padding:5px 9px}
+.right label{display:block;font-size:14px;margin:4px 0 10px}
+em{font-style:normal;color:var(--green)}
+#preview{background:var(--card);aspect-ratio:1;border-radius:12px;position:relative;display:grid;place-items:center;color:var(--muted);font-size:13px;overflow:hidden}
+#preview canvas{max-width:90%;max-height:86%;position:absolute}
+#warning{flex:1;font-size:13px}
 #lightbox{padding:12px 16px;width:fit-content;min-width:min(380px,92vw)}
 #lightbox h2{font-size:15px;overflow:hidden;text-overflow:ellipsis;max-width:50vw;white-space:nowrap}
 .zoom{max-height:80dvh;margin-top:12px}
 .zoom img{margin:auto;max-height:80dvh;max-width:100%;cursor:zoom-in}
 .zoom.large img{max-height:none;max-width:none;cursor:zoom-out}
+@media(hover:none){.more{opacity:1}}
 @media(max-width:1100px){
  #cards{grid-template-columns:repeat(auto-fill,minmax(218px,1fr))}
 }
@@ -150,7 +176,11 @@ dialog button:disabled{opacity:.4}
  #point img{transform:scale(.8)}
  nav{gap:10px}
  .tag{padding:6px 8px;font-size:11px}
+ #editorGrid{grid-template-columns:1fr;gap:10px}
  dialog{padding:16px}
+ #viewport{height:42dvh}
+ #preview{height:150px;aspect-ratio:auto}
+ #editor footer{position:sticky;bottom:-16px;padding:12px 0;background:var(--panel)}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}#flows .pulse{display:none}}
 

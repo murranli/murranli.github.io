@@ -30,22 +30,55 @@ codesButton.onpointerleave=dictionary.onpointerleave=()=>helpTimer=setTimeout(()
 function diagramImage(asset,x,y,flip=false){
  return '<img alt="" class="connector" style="left:'+x+'px;top:'+y+'px;'+(flip?'transform:scaleY(-1)':'')+'" src="assets/map/'+asset+'.svg">';
 }
+// 以目标和维度分组，新增同名维度只合并到所属目标下。
 function buildIssues(){
- const lines=[
-  [1,165,33],[6,186,278],[7,186,327],[2,368,33],[3,616,131],[4,616,327],[9,616,33],
-  ...[33,327,523].map(y=>[8,368,y]),...[131,327,523].map(y=>[5,616,y]),
-  [10,162,275],...[30,324,520].flatMap(y=>[[10,365,y],[10,613,y]]),[10,613,128]
- ];
- issueBoard.innerHTML='<div class="issueWires">'+lines.map(([n,x,y])=>diagramImage('3-img'+n,x,y)).join('')+'</div>';
- const goals=new Set(),dims=new Set();
- Object.entries(issues).forEach(([code,[goal,dimension,desc]],i)=>{
-  const row=i+1;
-  for(const [cls,label,seen] of [['goal',goal,goals],['dimension',dimension,dims]]){
-   if(seen.has(label))continue;
-   seen.add(label);
-   const el=document.createElement(cls==='goal'?'h2':'h3');el.className=cls;
-   el.style.gridRow=row;el.textContent=label;issueBoard.append(el);
+ const tree=new Map();
+ for(const [code,[goal,dim]] of Object.entries(issues)){
+  if(!tree.has(goal))tree.set(goal,new Map());
+  const group=tree.get(goal);
+  if(!group.has(dim))group.set(dim,[]);
+  group.get(dim).push(code);
+ }
+ issueBoard.replaceChildren();
+ const heading=(cls,label,row)=>{
+  const h=document.createElement(cls==='goal'?'h2':'h3');
+  h.className=cls;h.textContent=label;h.style.gridRow=row;issueBoard.append(h);
+ };
+ let row=0;
+ for(const [goal,group] of tree){
+  heading('goal',goal,row+1);
+  for(const [dim,codes] of group){
+   heading('dimension',dim,row+1);
+   for(const code of codes)addIssue(code,++row);
   }
+ }
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('aria-hidden','true');svg.classList.add('issueWires');issueBoard.append(svg);
+}
+function drawIssueWires(){
+ const svg=issueBoard.querySelector('svg');
+ if(!svg||!issueBoard.offsetWidth)return;
+ const mid=el=>el.offsetTop+el.offsetHeight/2;
+ const lines=[];
+ function connect(x,y,nodes){
+  if(!nodes.length)return;
+  const end=nodes[0].offsetLeft,bend=Math.round((end+x)/2);
+  lines.push('M'+x+' '+y+'H'+bend+'V'+mid(nodes[0])+'V'+mid(nodes.at(-1)));
+  for(const node of nodes)lines.push('M'+bend+' '+mid(node)+'H'+end);
+ }
+ const goals=all('#issueBoard .goal'),dims=all('#issueBoard .dimension'),cards=all('#issueBoard .issue');
+ connect(subject.offsetLeft-issueBoard.offsetLeft+subject.offsetWidth,issueBoard.offsetHeight/2,goals);
+ for(const [parents,children] of [[goals,dims],[dims,cards]]){
+  parents.forEach((parent,i)=>connect(parent.offsetLeft+parent.offsetWidth,mid(parent),
+   children.filter(child=>+child.style.gridRowStart>=+parent.style.gridRowStart&&
+    (!parents[i+1]||+child.style.gridRowStart<+parents[i+1].style.gridRowStart))));
+ }
+ svg.setAttribute('width',issueBoard.offsetWidth);svg.setAttribute('height',issueBoard.offsetHeight);
+ svg.innerHTML='<path d="'+lines.join('')+'" stroke="var(--border)" stroke-width="2" fill="none"/>'+
+  [[166,issueBoard.offsetHeight/2],...[...goals,...dims].map(el=>[el.offsetLeft+el.offsetWidth,mid(el)])]
+   .map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3.5" fill="var(--muted)"/>').join('');
+}
+function addIssue(code,row){
   const el=action('',e=>{
    clearTimeout(issueTimer);
    if(owner!==el)issueMenu(el,code,e.detail?e.clientX:undefined);
@@ -59,8 +92,10 @@ function buildIssues(){
   };
   el.onpointerleave=leaveIssue;
   el.dataset.code=code;el.setAttribute('aria-haspopup','menu');
-  el.innerHTML=badge(code)+'<span>'+desc+'</span>';issueBoard.append(el);
- });
+  el.innerHTML=badge(code);
+  const label=document.createElement('span');
+  label.textContent=(code.startsWith('IX')?issueDirection(code)+' · ':'')+issues[code][2];
+  el.append(label);issueBoard.append(el);
 }
 // 容许指针跨过问题卡和浮层之间的小段间隙。
 function leaveIssue(e){
@@ -75,7 +110,7 @@ function issueMenu(target,code,anchorX){
   Object.keys(paths).filter(id=>pathIssues(id).includes(code)).map(id=>[paths[id].name,()=>showFlow(id,code)]);
  // 没有图示依据的条目不把普通素材计为问题样式。
  if(!options.length){
-  if(isAsset(code))return popup(target,[],{note:'此问题暂未关联样式',anchorX});
+  if(isAsset(code)||!['IP01','IP04'].includes(code))return popup(target,[],{note:'此问题暂未关联样式',anchorX});
   // 只给出相关流程作为讲解背景，没有确定落点时不添加问题标签。
   const context=code==='IP01'?['earn']:['earn','product'];
   return popup(target,context.map(id=>[paths[id].name,()=>showFlow(id)]),
@@ -113,9 +148,11 @@ function showFlow(id,focus='',push=true,x=0){
   remember();
   // 从问题树进入时定位示例图，浏览器后退仍回到此前选择。
   if(focus)paths[id].nodes.forEach((node,i)=>{
-   if(node.codes.includes(focus)&&examples.has(node))choices[id+'-'+i]=examples.get(node);
+   const selected=localRows(node).find(row=>Object.hasOwn(row.assetIssues||{},focus));
+   if(selected)choices[id+'-'+i]=selected.id;
+   else if(node.codes.includes(focus)&&examples.has(node))choices[id+'-'+i]=examples.get(node);
   });
-  history.pushState({open:[...expanded],choices,area,lastMap},'','#flow/'+id+(focus?'/'+focus:''));
+  history.pushState({canBack:true,open:[...expanded],choices,area,lastMap},'','#flow/'+id+(focus?'/'+focus:''));
  }
  active=null;pathId=id;issueFocus=focus;selectPage('journey');
  const path=paths[id];
@@ -167,13 +204,15 @@ function renderStrip(){
   head.querySelector('img').className='angle';
   head.setAttribute('aria-label',point.name+' · 选择样式（'+rows.length+'）');head.setAttribute('aria-haspopup','menu');
   card.append(head);strip.append(card);
+  const add=null;
   if(!item){
-   const empty=document.createElement('div');empty.className='emptyShot';
-   empty.textContent='暂未收录样式';card.append(empty);
+   const empty=action('',add,'emptyShot');
+   empty.innerHTML=figure('1-imgRound2')+'新增样式';
+   empty.setAttribute('aria-disabled','true');empty.setAttribute('aria-label','为'+point.name+'新增样式');card.append(empty);
    return;
   }
-  const screen=action('',()=>view(item,items),'screen');
-  screen.title=item.scene+' · 查看页面全貌';const img=new Image();img.alt=item.scene;screen.append(img);card.append(screen);
+  const screen=action('',()=>inspectStyle(item,node),'screen');
+  screen.title=item.scene+' · 触点详情';const img=new Image();img.alt=item.scene;screen.append(img);card.append(screen);
   fillImage(img,item);
   const foot=document.createElement('div');foot.className='cardFoot';
   for(const code of codesFor(node,item)){
@@ -181,13 +220,19 @@ function renderStrip(){
    if(issueFocus&&issueFocus!==code)b.classList.add('secondary');
    foot.append(b);
   }
-  if(foot.childElementCount)card.append(foot);
+  const more=action('',()=>popup(more,[
+   ['查看原图',()=>view(item,items)],
+   ['新增样式',add],['跨场域收录 · '+libraryRows(node.point).length,()=>showPoint(node.point,true,false,0,null)]
+  ],{right:true}),'flowMore');
+  more.innerHTML=figure('9-imgFrame');more.setAttribute('aria-label','管理'+point.name+'样式');
+  foot.append(more);card.append(foot);
  });
  strip.scrollLeft=x;
 }
 function pickStyle(head,i,node,current){
  const p=points[node.point],rows=localRows(node);
  const opts=rows.map((row,j)=>['样式 '+(j+1)+(row.scene!==node.scene?' · '+row.scene:''),()=>choose(i,row),row===current?'checked':'']);
+ opts.push(['＋ 新增样式',null]);
  opts.push(['跨场域收录  共'+libraryRows(node.point).length+'个',()=>showPoint(node.point,true,false,0,null),'allStyles']);
  popup(head,opts,{note:phaseCode(p)+'  '+phaseName(p)+'\n'+node.scene+'（共收录'+rows.length+'个样式）'});
 }
