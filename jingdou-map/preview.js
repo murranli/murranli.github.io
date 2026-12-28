@@ -46,24 +46,42 @@ function buildIssues(){
    const el=document.createElement(cls==='goal'?'h2':'h3');el.className=cls;
    el.style.gridRow=row;el.textContent=label;issueBoard.append(el);
   }
-  const el=action('',()=>issueMenu(el,code),'issue');el.style.gridRow=row;
+  const el=action('',e=>{
+   clearTimeout(issueTimer);
+   if(owner!==el)issueMenu(el,code,e.detail?e.clientX:undefined);
+   if(!e.detail)menu.querySelector('button')?.focus({preventScroll:true});
+  },'issue');el.style.gridRow=row;
+  el.onpointerenter=e=>{
+   if(e.pointerType!=='mouse')return;
+   clearTimeout(issueTimer);
+   if(owner===el)return;
+   issueTimer=setTimeout(()=>issueMenu(el,code,e.clientX),120);
+  };
+  el.onpointerleave=leaveIssue;
   el.dataset.code=code;el.setAttribute('aria-haspopup','menu');
   el.innerHTML=badge(code)+'<span>'+desc+'</span>';issueBoard.append(el);
  });
 }
-function issueMenu(target,code){
+// 容许指针跨过问题卡和浮层之间的小段间隙。
+function leaveIssue(e){
+ if(e.pointerType!=='mouse')return;
+ clearTimeout(issueTimer);
+ if(owner?.matches('.issue'))issueTimer=setTimeout(hideMenu,200);
+}
+menu.addEventListener('pointerenter',()=>clearTimeout(issueTimer));
+menu.addEventListener('pointerleave',leaveIssue);
+function issueMenu(target,code,anchorX){
  const options=isAsset(code)?assetBranches(code).map(id=>[points[id].name,()=>showPoint(id,true,false,0,null,code)]):
   Object.keys(paths).filter(id=>pathIssues(id).includes(code)).map(id=>[paths[id].name,()=>showFlow(id,code)]);
  // 没有图示依据的条目不把普通素材计为问题样式。
  if(!options.length){
-  if(isAsset(code))return toast('此问题暂未关联样式');
+  if(isAsset(code))return popup(target,[],{note:'此问题暂未关联样式',anchorX});
   // 只给出相关流程作为讲解背景，没有确定落点时不添加问题标签。
   const context=code==='IP01'?['earn']:['earn','product'];
   return popup(target,context.map(id=>[paths[id].name,()=>showFlow(id)]),
-   {note:'P-'+code+' · 参考流程，尚未标注具体样式'});
+   {note:'参考流程，尚未标注具体样式',anchorX});
  }
- popup(target,options,{note:'P-'+code});
- menu.querySelector('p').innerHTML=badge(code);
+ popup(target,options,{anchorX});
 }
 function buildScenario(){
  const trade=area==='trade';

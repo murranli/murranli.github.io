@@ -10,49 +10,45 @@ const initialProposals={
   {title:'支付完成：缺乏明确使用抵扣的感知',note:''}
  ]
 };
-const drawer=$('#drawer'),drawerBody=$('#drawerBody'),solutions=$('#solutions'),evidence=$('#evidence');
+const drawer=$('#drawer'),drawerBody=$('#drawerBody'),solutions=$('#solutions');
 let proposalKey='',proposalCode='',proposalTarget='';
 const currentProposals=()=>initialProposals[proposalKey]??[];
 function cleanImages(container){
  container.replaceChildren();
 }
-function evidenceRows(){
- if(isAsset(proposalCode)){
-  return libraryRows(proposalTarget).map(row=>({row,linked:assetCodes(row).includes(proposalCode)}));
- }
- const seen=new Map();
- for(const node of paths[proposalTarget].nodes){
-  for(const row of localRows(node)){
-   const linked=codesFor(node,row).includes(proposalCode);
-   if(!seen.has(row.id)||linked)seen.set(row.id,{row,linked});
-  }
- }
- return [...seen.values()];
-}
-function renderEvidence(onlyLinked=false){
- cleanImages(evidence);
- const data=evidenceRows(),associated=data.filter(d=>d.linked);
- const items=(onlyLinked?associated:data).map(d=>d.row);
- const tabs=document.createElement('div');tabs.className='filterRow';
- for(const [flag,title,count] of [[false,'全部样式',data.length],[true,'关联问题的样式',associated.length]]){
-  const btn=action(title+' '+count,()=>renderEvidence(flag));btn.setAttribute('aria-pressed',flag===onlyLinked);tabs.append(btn);
- }
- evidence.append(tabs);
- const grid=document.createElement('div');grid.className='evidenceGrid';evidence.append(grid);
- if(!items.length)grid.textContent=onlyLinked?'暂无关联样式':'暂无样式';
- for(const row of items){
-  const tile=action('',()=>view(row,items));
-  const img=new Image();img.alt=row.scene;tile.append(img);
-  const label=document.createElement('span');label.textContent=points[row.point].name+' · '+row.scene;tile.append(label);
-  const note=row.issue;
-  if(note){const noteText=document.createElement('small');noteText.textContent=note;tile.append(noteText)}
-  grid.append(tile);fillImage(img,row);
- }
+function platformCount(){
+ if(isAsset(proposalCode))return libraryRows(proposalTarget).length;
+ const rows=paths[proposalTarget].nodes.flatMap(localRows);
+ return new Set(rows.map(row=>row.id)).size;
 }
 $('#currentStyles').onclick=()=>{
- evidence.hidden=!evidence.hidden;$('#currentStyles').setAttribute('aria-expanded',!evidence.hidden);
- if(!evidence.hidden)renderEvidence();else cleanImages(evidence);
+ drawer.close();
+ if(!isAsset(proposalCode)){
+  if(pathId!==proposalTarget)showFlow(proposalTarget,proposalCode);
+  return;
+ }
+ // 同一共享库保留当前入口，清除类型或场域限制，使所见数量与提案一致。
+ if(active&&assetPoint(active.id)===proposalTarget){
+  if(subtypeFilter!==null||location.hash.includes('?scene='))showPoint(active.id,false,full,0,null,issueFocus);
+  return;
+ }
+ showPoint(proposalTarget,true,active?full:false,0,null,proposalCode);
 };
+function proposalPicker(code,key,ids){
+ const button=action(points[key].name,event=>{
+  const options=ids.map(id=>[points[id].name,()=>{
+   if(id!==key)openProposal(code,id);
+   $('#drawerTitle button')?.focus({preventScroll:true});
+  },id===key?'checked':'']);
+  popup(button,options);
+  if(!event.detail&&!menu.hidden)menu.querySelector('.checked')?.focus({preventScroll:true});
+ });
+ button.setAttribute('aria-haspopup','menu');
+ button.setAttribute('aria-expanded','false');
+ button.setAttribute('aria-controls','menu');
+ button.setAttribute('aria-label','切换提案触点，当前为'+points[key].name);
+ return button;
+}
 function openProposal(code,key){
  hideMenu();
  proposalCode=code;proposalTarget=key;proposalKey=code+'/'+key;
@@ -60,20 +56,19 @@ function openProposal(code,key){
  const title=$('#drawerTitle');title.replaceChildren();
  if(isAsset(code)){
   const ids=assetBranches(code);
-  if(ids.length>1){
-   const pick=document.createElement('select');pick.setAttribute('aria-label','切换提案触点');
-   for(const id of ids)pick.add(new Option(points[id].name,id));
-   pick.value=key;pick.onchange=()=>openProposal(code,pick.value);title.append(pick);
-  }else title.textContent=points[key].name;
+  if(ids.length>1)title.append(proposalPicker(code,key,ids));
+  else title.textContent=points[key].name;
  }else title.textContent=paths[key].name;
- cleanImages(evidence);evidence.hidden=true;
- $('#currentStyles').setAttribute('aria-expanded','false');
- $('#currentStyles').textContent='平台现状（收录'+evidenceRows().length+'）';
+ $('#currentStyles').textContent='平台现状（收录'+platformCount()+'）';
  renderProposals();
  if(!drawer.open)drawer.showModal();
  drawerBody.scrollTop=0;
 }
-drawer.onclose=()=>{cleanImages(solutions);cleanImages(evidence)};
+drawer.onclose=()=>{
+ if(drawer.open)return;
+ if(drawer.contains(menu))hideMenu();
+ cleanImages(solutions);
+};
 drawer.onclick=e=>{if(e.target===drawer&&e.clientX<drawer.getBoundingClientRect().left)drawer.close()};
 function renderProposals(){
  solutions.replaceChildren();

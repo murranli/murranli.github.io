@@ -46,7 +46,12 @@ header{padding:0 48px;gap:22px}
 .secondary:hover{opacity:1}
 #switch{margin-left:auto}
 #menu p{white-space:pre-line;line-height:1.8}
-#menu p:has(.badge){border:0;padding-bottom:6px}
+#menu p:only-child{border:0;margin:0;padding:8px 12px}
+#menu{width:max-content;max-width:calc(100vw - 16px)}
+#menu button{font-size:14px;color:var(--fg)}
+#menu button.checked{color:var(--green)}
+#drawer #menu{position:absolute;max-height:min(50dvh,350px);max-width:calc(100% - 16px)}
+#drawer #menu button:focus-visible,#drawer #menu button:hover{background:var(--card)}
 #menu .allStyles{border-radius:0;background-image:url(assets/map/9-imgVector119.svg),url(assets/map/9-imgFrame1.svg);background-position:top left,right 10px center;background-repeat:repeat-x,no-repeat;color:var(--muted);margin-top:6px;padding:14px 32px 10px 12px}
 #menu:has(.allStyles){width:min(254px,90vw);padding:6px 12px}
 #menu:has(.allStyles) p{max-width:none}
@@ -86,7 +91,6 @@ header{padding:0 48px;gap:22px}
 .screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .emptyShot{color:var(--muted);font-size:13px;background:transparent}
 .cardFoot{display:flex;align-items:center;gap:4px;padding:10px 12px 12px;flex-wrap:wrap}
-#drawerTitle select{appearance:none;width:100%;font:inherit;color:var(--muted);border:0;padding:10px 26px 10px 4px;cursor:pointer;background:var(--bg) url(assets/1-1-img1.svg) right 4px center no-repeat;white-space:nowrap;text-overflow:ellipsis;min-height:44px}
 /* 设计提案 */
 #drawer{position:fixed;inset:0 0 0 auto;margin:0;height:100dvh;max-height:none;width:min(848px,100vw);max-width:none;border:2px solid var(--border);border-radius:20px 0 0 0;padding:0;overflow:hidden}
 #drawer[open]{display:flex;flex-direction:column;animation:enterDrawer .25s var(--ease)}
@@ -96,18 +100,16 @@ header{padding:0 48px;gap:22px}
 #drawerIssue{display:flex;align-items:center;gap:12px;flex:1;font-weight:500;font-size:15px}
 #drawer .close{display:grid;place-items:center}
 #drawerBody{overflow:auto;overscroll-behavior:contain;flex:1;scrollbar-width:thin;padding:22px 28px 40px;scrollbar-color:var(--border) transparent}
-#drawerTitle,#drawerTitle select{font-size:32px;line-height:1.35;font-weight:700;color:var(--fg)}
-#drawerTitle select{background-color:transparent;width:auto;padding:0 32px 0 0;max-width:100%}
-#currentStyles{margin:6px 0 0;padding:0;font-size:15px}
-#currentStyles:after{content:"›";display:inline-block;margin-left:6px;transition:transform .15s}
-#currentStyles[aria-expanded=true]:after{transform:rotate(90deg)}
-#currentStyles:hover{color:var(--fg);background:none}
-#evidence{padding:18px 0;border-bottom:1px solid var(--border)}
-#evidence .filterRow button{border:1px solid var(--border)}
-.evidenceGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px;max-height:50dvh;overflow:auto;scrollbar-width:thin;color:var(--muted)}
-.evidenceGrid button{background:var(--bg);overflow-wrap:anywhere;text-align:left;font-size:12px;padding:10px}
-.evidenceGrid img{width:100%;height:178px;object-fit:contain;margin-bottom:6px}
-.evidenceGrid small{display:block;margin-top:6px;color:var(--fg)}
+#drawerTitle{font-size:32px;line-height:1.35;font-weight:700;color:var(--fg)}
+#drawerTitle button,#currentStyles{display:inline-flex;align-items:center;padding:0;gap:8px;background:transparent}
+#drawerTitle button{font:inherit;color:inherit;text-align:left}
+#drawerTitle button:after,#currentStyles:after{content:"";flex:none;width:18px;height:18px;background:center / contain no-repeat url(assets/1-1-img1.svg);transition:transform .16s ease}
+#drawerTitle button:after{transform:rotate(90deg)}
+#drawerTitle button[aria-expanded=true]:after{transform:rotate(-90deg)}
+#drawerTitle button:hover:after,#drawerTitle button[aria-expanded=true]:after{filter:brightness(1.45)}
+#currentStyles{margin-top:6px;min-height:32px;font-size:15px;gap:4px}
+#currentStyles:hover,#currentStyles:focus-visible{color:var(--fg);background:transparent}
+#currentStyles:hover:after{transform:translateX(2px)}
 #solutions article{margin:38px 0 62px}
 #solutions h3{margin:0 0 24px;display:flex;gap:12px;align-items:center;font-size:22px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 #solutions p{white-space:pre-wrap;color:var(--muted);overflow-wrap:anywhere}
@@ -119,7 +121,7 @@ header{padding:0 48px;gap:22px}
 @media(max-width:900px){
  #legend>span{display:none}
  #mapHead:after{inset-inline:var(--pad)}
- #drawerTitle,#drawerTitle select{font-size:26px}
+ #drawerTitle{font-size:26px}
 }
 @media(max-width:720px){
  header{gap:12px}
@@ -230,8 +232,6 @@ header{padding:0 48px;gap:22px}
  #journey nav{padding-block:6px}
  #journey nav button{height:auto}
  #journey #flowTitle{overflow-wrap:anywhere;white-space:normal}
- #evidence .filterRow{gap:4px}
- #evidence .filterRow button{padding-inline:8px}
 }
 @media(max-width:480px){
  #pager{order:5}

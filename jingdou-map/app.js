@@ -7,7 +7,7 @@ const labels={map:['平台现状','功能价值','流程触点'],issues:['问题
 let mode='map',area='channel',pathId=null,issueFocus='',lastMap={},choices={};
 const siteTitle=$('h1').textContent;
 let sceneFilter=null;
-let subtypeFilter=null,active=null,expanded=new Set([0]),full=false,toastTimer,owner;
+let subtypeFilter=null,active=null,expanded=new Set([0]),full=false,toastTimer,issueTimer,owner;
 function toast(msg,delay=2900){
  const el=$('#toast');
  const target=$('dialog[open]')||document.body;
@@ -17,16 +17,21 @@ function toast(msg,delay=2900){
 }
 all('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 function hideMenu(){
+ clearTimeout(issueTimer);
  $('#mapViews').hidden=true;$('#mode').setAttribute('aria-expanded','false');
  delete $('#codes').dataset.pinned;$('#dictionary').hidden=true;$('#codes').setAttribute('aria-expanded','false');
- menu.hidden=true;owner?.removeAttribute('aria-expanded');
+ menu.hidden=true;owner?.setAttribute('aria-expanded','false');
+ if(menu.parentElement!==document.body)document.body.append(menu);
  const arrow=owner?.querySelector('.angle');
  if(arrow)arrow.src='assets/1-1-img1.svg';
  owner=null;
 }
-function popup(target,options,{note,right=false}={}){
+function popup(target,options,{note,right=false,anchorX}={}){
  if(owner===target){hideMenu();return}
  hideMenu();owner=target;target.setAttribute('aria-expanded','true');
+ // 模态框外的元素不可交互，触点菜单与当前提案放在同一层。
+ const modal=target.closest('dialog');
+ if(modal)modal.append(menu);
  const arrow=target.querySelector('.angle');
  if(arrow)arrow.src='assets/map/9-img1.svg';
  const r=target.getBoundingClientRect();menu.replaceChildren();
@@ -37,18 +42,23 @@ function popup(target,options,{note,right=false}={}){
  }
  menu.hidden=false;
  const w=menu.offsetWidth,h=menu.offsetHeight;
- menu.style.left=Math.max(8,Math.min(right?r.right-w:r.left,innerWidth-w-8))+'px';
+ const left=right?r.right-w:Math.max(r.left,(anchorX??r.left)-w+24);
+ const bounds=modal?.getBoundingClientRect();
+ const dx=modal?bounds.left+modal.clientLeft:0,dy=modal?bounds.top+modal.clientTop:0;
+ menu.style.left=Math.max(8,Math.min(left-dx,(modal?.clientWidth??innerWidth)-w-8))+'px';
  const t=r.bottom+7;
  const above=r.top-h-6;
- menu.style.top=Math.max(8,t+h<=innerHeight-8?t:above>=8?above:innerHeight-h-8)+'px';
+ menu.style.top=Math.max(8,(t+h<=innerHeight-8?t:above>=8?above:innerHeight-h-8)-dy)+'px';
 }
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#mapViews,#mode,#codes,#dictionary,#menu')&&!owner?.contains(e.target))hideMenu()});
 document.addEventListener('scroll',e=>{if(e.target!==menu)hideMenu()},true);
 document.addEventListener('keydown',e=>{
  if(menu.hidden){if(e.key==='Escape')hideMenu();return}
- if(e.key==='Escape'){owner?.focus({preventScroll:true});hideMenu()}
+ if(e.key==='Escape'){e.preventDefault();owner?.focus({preventScroll:true});hideMenu()}
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
-  e.preventDefault();const bs=all('#menu button'),i=bs.indexOf(document.activeElement);
+  const bs=all('#menu button'),i=bs.indexOf(document.activeElement);
+  if(!bs.length)return;
+  e.preventDefault();
   bs[(i+(e.key==='ArrowDown'?1:bs.length-1)+bs.length)%bs.length].focus();
  }
 });
@@ -426,9 +436,10 @@ function restoreRoute(){
  if(page==='point'&&points[id]?.solid){
   const legacy=st.sourceFilter??st.rewardFilter;
   const filter=original!==id?null:legacy?st.subtypeFilter??entryType(legacy):st.subtypeFilter;
+  const issue=['IA01','IA02'].includes(focus)?focus:'';
   const incoming=new URLSearchParams(query).get('scene');
   const scope=incoming&&libraryRows(id).some(row=>row.point===id&&mainScene(row.scene)===mainScene(incoming))?incoming:null;
-  showPoint(id,false,!!st.full,st.y||0,scope&&filter===undefined?null:filter,['IA01','IA02'].includes(focus)?focus:'',scope);
+  showPoint(id,false,!!st.full,st.y||0,filter===undefined&&(issue||scope)?null:filter,issue,scope);
  }else if(page==='flow'&&Object.hasOwn(paths,original)){
   showFlow(original,pathIssues(original).includes(focus)?focus:'',false,st.x||0);
  }else showMap({...st,area:page==='flows'&&original==='trade'?'trade':area},Object.hasOwn(labels,page)?page:'map');
