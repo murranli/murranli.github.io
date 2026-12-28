@@ -101,15 +101,13 @@ header{padding:0 48px;gap:22px}
 #drawer .close{display:grid;place-items:center}
 #drawerBody{overflow:auto;overscroll-behavior:contain;flex:1;scrollbar-width:thin;padding:22px 28px 40px;scrollbar-color:var(--border) transparent}
 #drawerTitle{font-size:32px;line-height:1.35;font-weight:700;color:var(--fg)}
-#drawerTitle button,#currentStyles{display:inline-flex;align-items:center;padding:0;gap:8px;background:transparent}
-#drawerTitle button{font:inherit;color:inherit;text-align:left}
-#drawerTitle button:after,#currentStyles:after{content:"";flex:none;width:18px;height:18px;background:center / contain no-repeat url(assets/1-1-img1.svg);transition:transform .16s ease}
-#drawerTitle button:after{transform:rotate(90deg)}
+#drawerTitle button{display:inline-flex;align-items:center;padding:0;gap:8px;background:transparent;font:inherit;color:inherit;text-align:left}
+#drawerTitle button:after{content:"";flex:none;width:18px;height:18px;background:center / contain no-repeat url(assets/1-1-img1.svg);transform:rotate(90deg);transition:transform .16s ease}
 #drawerTitle button[aria-expanded=true]:after{transform:rotate(-90deg)}
 #drawerTitle button:hover:after,#drawerTitle button[aria-expanded=true]:after{filter:brightness(1.45)}
-#currentStyles{margin-top:6px;min-height:32px;font-size:15px;gap:4px}
-#currentStyles:hover,#currentStyles:focus-visible{color:var(--fg);background:transparent}
-#currentStyles:hover:after{transform:translateX(2px)}
+#currentStyles{display:inline-block;margin-top:6px;min-height:32px;padding:0;background:transparent;color:var(--green);font-size:15px;text-decoration:underline 1px rgb(87 194 156 / 45%);text-underline-offset:4px;transition:color .15s,text-decoration-color .15s}
+#currentStyles:hover,#currentStyles:focus-visible{background:transparent;color:#8cdfbf;text-decoration-color:currentColor}
+#currentStyles:focus-visible{outline-offset:2px}
 #solutions article{margin:38px 0 62px}
 #solutions h3{margin:0 0 24px;display:flex;gap:12px;align-items:center;font-size:22px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 #solutions p{white-space:pre-wrap;color:var(--muted);overflow-wrap:anywhere}
