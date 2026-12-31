@@ -47,10 +47,9 @@ header{padding:0 48px;gap:22px}
 .secondary{opacity:.65}
 .secondary:hover{opacity:1}
 #switch{margin-left:auto;flex:none}
-.titlebar:has(.proposalLinks button:nth-child(3)),#journey nav:has(.proposalLinks button:nth-child(3)){height:auto;flex-wrap:wrap;padding-block:10px}
+.titlebar:has(.proposalLinks button:nth-child(3)){height:auto;flex-wrap:wrap;padding-block:10px}
 #detail:has(.proposalLinks button:nth-child(3)){display:flex;flex-direction:column}
 #detail:has(.proposalLinks button:nth-child(3)) #feed{flex:1;min-height:0}
-#journey nav:has(.proposalLinks button:nth-child(3)){max-height:30vh}
 #drawerIssue{overflow-wrap:anywhere}
 #menu p{white-space:pre-line;line-height:1.8}
 #menu p:only-child{border:0;margin:0;padding:8px 12px}
@@ -150,13 +149,20 @@ summary{cursor:pointer}
 #currentStyles{display:inline-block;margin-top:6px;min-height:32px;padding:0;background:transparent;color:var(--green);font-size:15px;text-decoration:underline 1px rgb(87 194 156 / 45%);text-underline-offset:4px;transition:color .15s,text-decoration-color .15s}
 #currentStyles:hover,#currentStyles:focus-visible{background:transparent;color:#8cdfbf;text-decoration-color:currentColor}
 #currentStyles:focus-visible{outline-offset:2px}
-#solutions article{margin:38px 0 62px}
-#solutions h3{margin:0 0 24px;display:flex;gap:12px;align-items:center;font-size:22px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-#solutions h3 button{flex:none;font-weight:400;font-size:15px;margin-left:auto;padding:5px}
-#solutions p{white-space:pre-wrap;color:var(--muted);overflow-wrap:anywhere}
-#solutions .idea{display:grid;place-items:center;background:var(--card);min-height:clamp(154px,27.9dvh,286px);font-size:22px;font-weight:600;padding:24px;text-align:center}
-#solutions img{margin:16px auto 0;max-width:100%}
-#newProposal{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--card);width:100%;height:clamp(170px,28dvh,286px);font-size:18px;margin-top:30px}
+#solutions article{margin-top:32px;padding-bottom:28px}
+#solutions article+article{border-top:1px solid var(--card);margin-top:0;padding-top:28px}
+#solutions h3{margin:0;display:flex;gap:12px;align-items:flex-start;font-size:21px;line-height:1.5;overflow-wrap:anywhere}
+#solutions h3:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green);margin-top:calc(.75em - 3.5px);flex:none}
+#solutions h3 button{flex:none;font-weight:400;font-size:14px;margin-left:auto;padding:5px 8px;line-height:21px}
+.proposalNote{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font-size:15px}
+.proposalNote :is(ul,ol){margin:4px 0;padding-left:1.5em}
+.proposalNote li::marker{color:var(--muted)}
+.proposalNote p{margin:0}
+#solutions .proposalNote{margin:9px 0 0 19px;color:var(--muted)}
+#solutions .proposalNote :is(strong,b){color:var(--fg)}
+#solutions img{margin:18px auto 0;max-width:100%;border-radius:8px}
+#newProposal{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--card);width:100%;min-height:66px;font-size:15px;margin-top:12px}
+#newProposal img{width:20px}
 #newProposal:hover{background:#3e4148}
 @media(max-width:1120px){
  #editor[open]{gap:16px;grid-template-columns:minmax(160px,1fr) minmax(0,3.6fr)}
@@ -186,12 +192,11 @@ summary{cursor:pointer}
  #editor .right{max-height:none}
  #drawerBody,#drawer>.dialogHead{padding:16px}
  #drawerIssue{font-size:13px}
- #solutions h3,#solutions .idea{font-size:18px}
+ #solutions h3{font-size:18px}
  .titlebar{height:auto;min-height:92px;flex-wrap:wrap;padding:18px 0}
  .proposalLinks{margin:0;gap:4px;flex-wrap:wrap}
  .proposalLinks .badge{font-size:11px;padding:6px}
  #journey nav{font-size:12px;height:auto;min-height:38px;flex-wrap:wrap}
- #journey .proposalLinks{flex-basis:100%;margin-block:6px}
  #strip{padding-block:16px}
  #strip .flowCard{min-height:0;height:100%;max-height:653px}
  #dictionary{top:70px}
@@ -220,9 +225,6 @@ summary{cursor:pointer}
 #legend{gap:22px}
 #legend b{background:var(--panel);border:1px solid var(--border)}
 #legend #codes b{background:var(--border)}
-#solutions article{margin:30px 0}
-#solutions h3{font-weight:500}
-#solutions .idea{min-height:142px}
 @media(max-width:1070px){
  h1{font-size:24px}
  header{gap:14px}

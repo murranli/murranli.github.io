@@ -22,7 +22,7 @@ function syncIssues(){
  $('#customLegend').hidden=!Object.keys(issues).some(code=>code.startsWith('IX'));
  buildIssues();
 }
-// 预览只配置画板中明确的节点和问题。场域匹配受触点原归属约束，避免两次获豆弹窗混用。
+// 预览只配置画板中明确的节点和问题。场域匹配受触点原归属约束，避免两次获豆反馈混用。
 function step(point,scene='京豆频道',codes=[],aliases=[]){return {point,scene,codes,aliases}}
 const paths={
  earn:{name:'获豆流程',from:'京豆频道',nodes:[

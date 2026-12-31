@@ -186,12 +186,6 @@ function fillImage(el,item){
 function renderStrip(){
  const x=strip.scrollLeft;clearStrip();
  const nodes=paths[pathId].nodes,items=nodes.map(chosen).filter(Boolean);
- const links=$('#flowLinks');links.replaceChildren();
- for(const code of pathIssues(pathId)){
-  const btn=badgeAction(code,pathId,true);
-  if(issueFocus&&code!==issueFocus)btn.classList.add('secondary');
-  links.append(btn);
- }
  nodes.forEach((node,index)=>{
   const point=points[node.point],item=chosen(node,index),rows=localRows(node);
   if(index){

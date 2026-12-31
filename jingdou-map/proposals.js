@@ -70,6 +70,18 @@ drawer.onclose=()=>{
  cleanImages(solutions);
 };
 drawer.onclick=e=>{if(e.target===drawer&&e.clientX<drawer.getBoundingClientRect().left)drawer.close()};
+function showNote(element,row){element.textContent=row.note}
+function proposalModule(row,adjust){
+ const article=document.createElement('article'),heading=document.createElement('h3');
+ const title=document.createElement('span');title.textContent=row.title;
+ heading.append(title,adjust);article.append(heading);
+ if(row.note){
+  const desc=document.createElement('div');desc.className='proposalNote';
+  showNote(desc,row);article.append(desc);
+ }
+ solutions.append(article);
+ return article;
+}
 function renderProposals(){
  solutions.replaceChildren();
  const rows=currentProposals();
@@ -77,12 +89,8 @@ function renderProposals(){
   const empty=document.createElement('p');empty.className='noProposal';
   empty.textContent='暂无设计提案';solutions.append(empty);
  }
- rows.forEach(({title,note},i)=>{
-  const article=document.createElement('article'),h=document.createElement('h3');
-  h.textContent=(i+1)+'  '+title;const adjust=action('调整',null);adjust.setAttribute('aria-disabled','true');h.append(adjust);article.append(h);
-  if(note){
-   const box=document.createElement('p');box.className='idea';box.textContent=note;article.append(box);
-  }
-  solutions.append(article);
- });
+ for(const row of rows){
+  const adjust=action('调整',null);adjust.setAttribute('aria-disabled','true');
+  proposalModule(row,adjust);
+ }
 }
