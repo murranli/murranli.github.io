@@ -2,9 +2,31 @@
 // 画板示例只在尚未维护提案的分支展示，不改动样式素材与用户标注。
 const initialProposals={
  'IA02/0-2-0':[
-  {title:'依据在场域流程中，承担的职责划分梯度',note:'轻反馈 > 强反馈 > 仪式感反馈',images:[]},
-  {title:'在统一规范下，支持场域灵活配置',note:'',images:[]}
- ],
+  {
+    "title": "依据流程衔接位置，划分反馈梯度",
+    "note": "轻反馈：在页面内有“获豆总额”情况下，动效快速引导“下一步”；\n基础反馈：Toast，明确的“单次获豆额度”，落点可与页面动效衔接；\n强反馈：模态弹窗。需用户手动点击确认，增加记忆感知。\n\n注：IP情感化增强，暂仅在“京豆频道”内实验，避免干扰合作场域心智。",
+    "richNote": "<b>轻反馈：</b>在页面内有“获豆总额”情况下，动效快速引导“下一步”；<br><b>基础反馈：</b>Toast，明确的“单次获豆额度”，落点可与页面动效衔接；<br><b>强反馈：</b>模态弹窗。需用户手动点击确认，增加记忆感知。<div><br>注：IP情感化增强，暂仅在“京豆频道”内实验，避免干扰合作场域心智。</div>",
+    "images": [
+      "media/feedback-1.png"
+    ]
+  },
+  {
+    "title": "统一规范，支持场域灵活选配",
+    "note": "满足基础约束，京豆元素与氛围背景支持灵活配置",
+    "richNote": "满足基础约束，京豆元素与氛围背景支持灵活配置",
+    "images": [
+      "media/feedback-2.png"
+    ]
+  },
+  {
+    "title": "获豆反馈与任务引导顺承",
+    "note": "在同一容器内，同时呈现获豆反馈与引导，即削弱获豆感知，也影响任务表达。建议：将获豆反馈与任务引导，分为自动顺承过渡的2个独立部分",
+    "richNote": "在同一容器内，同时呈现获豆反馈与引导，即削弱获豆感知，也影响任务表达。建议：将获豆反馈与任务引导，分为自动顺承过渡的2个独立部分",
+    "images": [
+      "media/feedback-3.png"
+    ]
+  }
+],
  'IP02/product':[
   {title:'京豆频道-商品卡片：缺少抵扣与实付金额关系表达',note:'',images:[]},
   {title:'支付完成：缺乏明确使用抵扣的感知',note:'',images:[]}
@@ -173,7 +195,26 @@ drawer.onclose=()=>{
  cleanImages(solutions);
 };
 drawer.onclick=e=>{if(!isSplit()&&e.target===drawer&&e.clientX<drawer.getBoundingClientRect().left)drawer.close()};
-function showNote(element,row){element.textContent=row.note}
+// 只复制允许的排版和文本。来自粘贴、旧记录和备份的内容都不带样式属性、链接或外部图片。
+function cleanNote(html){
+ const template=document.createElement('template'),output=document.createElement('div');
+ template.innerHTML=html;
+ function copy(source,target){
+  for(const node of source.childNodes){
+   if(node.nodeType===Node.TEXT_NODE){target.append(node.data);continue}
+   if(node.nodeType!==Node.ELEMENT_NODE||/^(SCRIPT|STYLE|TEMPLATE|IFRAME|OBJECT|SVG|MATH)$/i.test(node.tagName))continue;
+   const tag=node.tagName.toLowerCase();
+   if(!['b','strong','i','em','u','ul','ol','li','div','p','br'].includes(tag)){copy(node,target);continue}
+   const el=document.createElement(tag);target.append(el);copy(node,el);
+  }
+ }
+ copy(template.content,output);
+ return output.innerHTML;
+}
+function showNote(element,{note='',richNote=''}){
+ if(richNote)element.innerHTML=cleanNote(richNote);
+ else element.textContent=note;
+}
 function proposalPictures(article,row){
  for(const id of row.images){
   const img=new Image();
