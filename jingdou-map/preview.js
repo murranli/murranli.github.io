@@ -145,14 +145,14 @@ function buildScenario(){
 }
 function showFlow(id,focus='',push=true,x=0){
  if(push){
-  remember();
+  remember(true);
   // 从问题树进入时定位示例图，浏览器后退仍回到此前选择。
   if(focus)paths[id].nodes.forEach((node,i)=>{
    const selected=localRows(node).find(row=>Object.hasOwn(row.assetIssues||{},focus));
    if(selected)choices[id+'-'+i]=selected.id;
    else if(node.codes.includes(focus)&&examples.has(node))choices[id+'-'+i]=examples.get(node);
   });
-  history.pushState({canBack:true,open:[...expanded],choices,area,lastMap},'','#flow/'+id+(focus?'/'+focus:''));
+  history.pushState({canBack:true,open:[...expanded],choices,area,lastMap},'',pageLink('#flow/'+id+(focus?'/'+focus:'')));
  }
  active=null;pathId=id;issueFocus=focus;selectPage('journey');
  const path=paths[id];

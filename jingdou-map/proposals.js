@@ -125,11 +125,8 @@ function showProposalPage(code,key){
  // 兼容已分享的独立页链接，同时还原左侧对应的资产或流程。
  if(isAsset(code))showPoint(key,false,false,0,null,code);
  else{
-  history.replaceState(history.state,'','#flow/'+key+'/'+code);
   showFlow(key,code,false);
  }
- overlayWidth=50;
- setSplit(true);
  openProposal(code,key);
  return true;
 }
@@ -150,7 +147,7 @@ $('#currentStyles').onclick=()=>{
  }
  // 同一共享库保留当前入口，清除类型或场域限制，使所见数量与提案一致。
  if(active&&assetPoint(active.id)===proposalTarget){
-  if(subtypeFilter!==null||location.hash.includes('?scene='))showPoint(active.id,false,full,0,null,issueFocus);
+  if(subtypeFilter!==null||sceneFilter)showPoint(active.id,false,full,0,null,issueFocus);
   return;
  }
  showPoint(proposalTarget,true,active?full:false,0,null,proposalCode);
@@ -187,10 +184,12 @@ function openProposal(code,key){
   else{setDrawerWidth(50);drawer.showModal()}
  }
  drawerBody.scrollTop=0;
+ history.replaceState(history.state,'',proposalLink());
 }
 drawer.onclose=()=>{
  if(drawer.open)return;
  stopDrawerDrag();resetSplit();
+ if(location.hash.startsWith('#proposal/')||new URLSearchParams(location.search).has('proposal'))remember();
  if(drawer.contains(menu))hideMenu();
  cleanImages(solutions);
 };
@@ -245,3 +244,41 @@ function renderProposals(){
   proposalModule(row,adjust);
  }
 }
+
+// 分享链接只包含问题和分支，接收方无需保留发送方的筛选、滚动或浏览历史。
+function proposalLink(){
+ const url=new URL(location.href);
+ url.hash='';url.search='';
+ if(url.protocol==='file:')url.hash='proposal/'+proposalKey;
+ else url.search='proposal='+proposalKey;
+ return url.href;
+}
+function pageLink(hash,includeProposal=drawer.open){
+ if(includeProposal)return proposalLink();
+ const url=new URL(location.href);
+ if(url.searchParams.has('proposal'))url.searchParams.delete('proposal');
+ url.hash=hash;
+ return url.href;
+}
+function backgroundHash(){
+ if(active)return pointURL(active.id,issueFocus);
+ if(pathId)return '#flow/'+pathId+(issueFocus?'/'+issueFocus:'');
+ return location.hash;
+}
+function restoreSharedProposal(){
+ const key=new URLSearchParams(location.search).get('proposal');
+ if(key===null)return false;
+ const parts=key.split('/');
+ if(parts.length===2&&showProposalPage(...parts))return true;
+ history.replaceState(history.state,'',pageLink('',false));
+ return false;
+}
+$('#copyProposal').onclick=async()=>{
+ const link=proposalLink();
+ try{
+  await navigator.clipboard.writeText(link);
+  toast('提案链接已复制');
+ }catch{
+  toast('请直接复制地址栏中的提案链接');
+ }
+};
