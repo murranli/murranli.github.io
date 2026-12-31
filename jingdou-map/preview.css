@@ -133,8 +133,8 @@ summary{cursor:pointer}
 #editor .linkedRow p{width:100%;margin:4px 0 0;white-space:pre-wrap}
 #editor .linkedRow p:first-of-type{color:var(--fg)}
 /* 设计提案 */
-#drawer{position:fixed;inset:0 0 0 auto;margin:0;height:100dvh;max-height:none;width:var(--drawer-width,50vw);max-width:100vw;border:2px solid var(--border);border-radius:20px 0 0 0;padding:0;overflow:hidden}
-#drawer[open]{display:flex;flex-direction:column;animation:enterDrawer .25s var(--ease)}
+#drawer{position:fixed;inset:0 0 0 auto;margin:0;height:100dvh;max-height:none;width:var(--drawer-width,50vw);max-width:90vw;border:2px solid var(--border);border-radius:20px 0 0 0;padding:0;overflow:hidden}
+#drawer[open]{display:flex;flex-direction:column;animation:enterDrawer .25s var(--ease);container:proposal / inline-size}
 #drawerGrip{position:absolute;inset:0 auto 0 0;width:18px;cursor:ew-resize;touch-action:none;user-select:none;outline:0;display:grid;place-items:center;z-index:1}
 #drawerGrip:before{content:"";position:absolute;inset:0 auto 0 0;width:2px}
 #drawerGrip:after{content:"";width:4px;height:52px;border-radius:4px;background:var(--muted);opacity:.55;transition:opacity .15s,background .15s}
@@ -146,7 +146,15 @@ summary{cursor:pointer}
 #drawer>.dialogHead{background:url(assets/map/7-imgVector120.svg) bottom left repeat-x;min-height:80px;padding:15px 26px;flex:none;max-height:35dvh;overflow:auto}
 #drawerIssue{display:flex;align-items:center;gap:12px;flex:1;min-width:0;font-weight:500;font-size:15px}
 #drawerIssue .badge,#drawer .close{flex:none}
-#drawer .close{display:grid;place-items:center}
+#drawer .close,#proposalPage{display:grid;place-items:center;flex:none;width:32px;height:32px;padding:0}
+#proposalPage:hover,#proposalPage:focus-visible{color:var(--green)}
+#drawer.standalone[open]{width:100%;max-width:none;border:0;border-radius:0;box-shadow:none;animation:none;--gutter:max(5vw,(100vw - 1440px)/2)}
+#drawer.standalone :is(#drawerGrip,#proposalPage,.close){display:none}
+#drawer.standalone>.dialogHead,#drawer.standalone #drawerBody{padding-inline:var(--gutter)}
+#drawer.standalone #drawerBody{padding-top:clamp(22px,3vw,48px);padding-bottom:72px}
+#drawer.standalone .proposalNote{max-width:76em}
+#drawerTitle:focus{outline:none}
+body:has(#drawer.standalone[open])>header{display:none}
 #drawerBody{overflow:auto;overscroll-behavior:contain;flex:1;scrollbar-width:thin;padding:22px 28px 40px;scrollbar-color:var(--border) transparent}
 #drawerTitle{font-size:32px;line-height:1.35;font-weight:700;color:var(--fg);overflow-wrap:anywhere}
 #drawerTitle button{max-width:100%;display:inline-flex;align-items:center;padding:0;gap:8px;background:transparent;font:inherit;color:inherit;text-align:left}
@@ -167,13 +175,15 @@ summary{cursor:pointer}
 .proposalNote p{margin:0}
 #solutions .proposalNote{margin:9px 0 0 19px;color:var(--muted)}
 #solutions .proposalNote :is(strong,b){color:var(--fg)}
-#solutions img{margin:18px auto 0;width:100%;height:auto;border-radius:8px;cursor:zoom-in;touch-action:manipulation}
-#solutions img:focus-visible{outline:2px solid var(--green);outline-offset:3px}
-/* 方案预览充满可用区域，触点原图仍沿用原尺寸规则。 */
-#drawer[open]~#lightbox[open]{display:flex;flex-direction:column;width:96vw;height:95dvh}
-#drawer[open]~#lightbox h2{max-width:none;min-width:0}
-#drawer[open]~#lightbox .zoom{flex:1;min-height:0;max-height:none}
-#drawer[open]~#lightbox .zoom:not(.large) img{width:100%;height:100%;max-height:none;object-fit:contain}
+#solutions img{margin:18px auto 0;width:100%;height:auto;border-radius:8px}
+@container proposal (max-width:480px){
+ #drawer>.dialogHead{gap:4px;padding:14px 12px 14px 22px;align-items:flex-start}
+ #drawerIssue{flex-direction:column;align-items:flex-start;gap:8px;font-size:13px}
+ #drawerBody{padding:18px 20px 32px}
+ #drawerTitle{font-size:24px}
+ #solutions h3{font-size:18px;gap:8px}
+ #solutions .proposalNote{margin-left:15px}
+}
 #newProposal{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--card);width:100%;min-height:66px;font-size:15px;margin-top:12px}
 #newProposal img{width:20px}
 #newProposal:hover{background:#3e4148}
@@ -193,7 +203,7 @@ summary{cursor:pointer}
  #drawerTitle{font-size:26px}
 }
 @media(max-width:720px){
- #drawer{width:100vw;border-radius:0}
+ #drawer{width:90vw;border-radius:14px 0 0 0}
  #drawerGrip{display:none}
  header{gap:12px}
  header h1{font-size:22px}

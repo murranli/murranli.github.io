@@ -441,10 +441,12 @@ for(const nav of all('main nav')){
 $('#root').onclick=()=>goMap();$('#parent').onclick=()=>goMap('map',area,{open:[active.g],x:0,y:0});
 function restoreRoute(){
  all('dialog[open]').forEach(d=>d.close());const st=history.state||{};
+ drawer.classList.remove('standalone');
  const [path,query]=location.hash.slice(1).split('?');
  const [page,original,focus='']=path.split('/'),id=canonicalPoint(original);
  choices=st.choices||{};lastMap=st.lastMap||{};area=st.area||'channel';
  expanded=new Set(st.open||[0]);
+ if(page==='proposal'&&showProposalPage(original,focus))return;
  if(page==='point'&&points[id]?.solid){
   const legacy=st.sourceFilter??st.rewardFilter;
   const filter=original!==id?null:legacy?st.subtypeFilter??entryType(legacy):st.subtypeFilter;

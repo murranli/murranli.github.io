@@ -14,7 +14,7 @@ const drawer=$('#drawer'),drawerBody=$('#drawerBody'),solutions=$('#solutions');
 const drawerGrip=$('#drawerGrip');
 let drawerDrag=null;
 function setDrawerWidth(percent){
- const width=Math.max(50,Math.min(100,percent));
+ const width=Math.max(50,Math.min(90,percent));
  drawer.style.setProperty('--drawer-width',width+'vw');
  drawerGrip.setAttribute('aria-valuenow',Math.round(width));
  drawerGrip.setAttribute('aria-valuetext',Math.round(width)+'%');
@@ -37,11 +37,28 @@ drawerGrip.onlostpointercapture=stopDrawerDrag;
 drawerGrip.ondblclick=()=>setDrawerWidth(50);
 drawerGrip.onkeydown=e=>{
  const width=Number(drawerGrip.getAttribute('aria-valuenow'));
- const sizes={ArrowLeft:width+5,ArrowRight:width-5,Home:50,End:100};
+ const sizes={ArrowLeft:width+5,ArrowRight:width-5,Home:50,End:90};
  if(!Object.hasOwn(sizes,e.key))return;
  e.preventDefault();setDrawerWidth(sizes[e.key]);
 };
 let proposalKey='',proposalCode='',proposalTarget='';
+const proposalURL=()=>'#proposal/'+proposalKey;
+$('#proposalPage').onclick=()=>{
+ const tab=window.open(proposalURL(),'_blank');
+ if(!tab){toast('浏览器未能打开新标签页，请允许此站点打开新窗口');return}
+ tab.opener=null;
+ drawer.close();
+};
+function showProposalPage(code,key){
+ if(!Object.hasOwn(issues,code))return false;
+ const valid=isAsset(code)?assetBranches(code).includes(key):Object.hasOwn(paths,key)&&pathIssues(key).includes(code);
+ if(!valid)return false;
+ active=null;pathId=null;issueFocus=code;
+ selectPage('proposal');
+ drawer.classList.add('standalone');
+ openProposal(code,key);
+ return true;
+}
 const currentProposals=()=>initialProposals[proposalKey]??[];
 function cleanImages(container){
  container.replaceChildren();
@@ -53,6 +70,7 @@ function platformCount(){
 }
 $('#currentStyles').onclick=()=>{
  drawer.close();
+ drawer.classList.remove('standalone');
  if(!isAsset(proposalCode)){
   if(pathId!==proposalTarget)showFlow(proposalTarget,proposalCode);
   return;
@@ -91,7 +109,14 @@ function openProposal(code,key){
  }else title.textContent=paths[key].name;
  $('#currentStyles').textContent='平台现状（收录'+platformCount()+'）';
  renderProposals();
- if(!drawer.open){setDrawerWidth(50);drawer.showModal()}
+ if(drawer.classList.contains('standalone')){
+  history.replaceState(history.state,'',proposalURL());
+  document.title=title.textContent+' · 设计提案 · P-'+code;
+  if(!drawer.open){
+   drawer.show();
+   title.tabIndex=-1;title.focus({preventScroll:true});
+  }
+ }else if(!drawer.open){setDrawerWidth(50);drawer.showModal()}
  drawerBody.scrollTop=0;
 }
 drawer.onclose=()=>{
@@ -103,17 +128,10 @@ drawer.onclose=()=>{
 drawer.onclick=e=>{if(e.target===drawer&&e.clientX<drawer.getBoundingClientRect().left)drawer.close()};
 function showNote(element,row){element.textContent=row.note}
 function proposalPictures(article,row){
- const pictures=row.images.map(id=>({id,src:id,scene:row.title,crop:[0,0,1,1]}));
- for(const item of pictures){
+ for(const id of row.images){
   const img=new Image();
-  img.alt=row.title;img.draggable=false;img.tabIndex=0;
-  img.title='双击查看大图';img.setAttribute('aria-haspopup','dialog');
-  const preview=()=>{if(!viewer.open)view(item,pictures)};
-  img.ondblclick=preview;
-  img.onkeydown=e=>{
-   if(e.key==='Enter'||e.key===' '){e.preventDefault();preview()}
-  };
-  article.append(img);fillImage(img,item);
+  img.alt=row.title;img.draggable=false;
+  article.append(img);fillImage(img,{src:id});
  }
 }
 function proposalModule(row,adjust){
