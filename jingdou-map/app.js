@@ -43,11 +43,12 @@ function popup(target,options,{note,right=false,anchorX}={}){
   menu.append(b);
  }
  menu.hidden=false;
+ const pane=modal||target.closest('main,header');
  const w=menu.offsetWidth,h=menu.offsetHeight;
  const left=right?r.right-w:Math.max(r.left,(anchorX??r.left)-w+24);
  const bounds=modal?.getBoundingClientRect();
  const dx=modal?bounds.left+modal.clientLeft:0,dy=modal?bounds.top+modal.clientTop:0;
- menu.style.left=Math.max(8,Math.min(left-dx,(modal?.clientWidth??innerWidth)-w-8))+'px';
+ menu.style.left=Math.max(8,Math.min(left-dx,(pane?.clientWidth??innerWidth)-w-8))+'px';
  const t=r.bottom+7;
  const above=r.top-h-6;
  menu.style.top=Math.max(8,(t+h<=innerHeight-8?t:above>=8?above:innerHeight-h-8)-dy)+'px';
@@ -379,6 +380,7 @@ function remember(){
  history.replaceState(state,'',active?pointURL(active.id,issueFocus):location.href);
 }
 function selectPage(page){
+ if(page==='map'&&isSplit()){drawer.close();resetSplit()}
  hideMenu();hideValueInfo();
  for(const el of all('main'))el.inert=el.id!==page;
  const nav=$('#'+page+' nav');
@@ -441,7 +443,7 @@ for(const nav of all('main nav')){
 $('#root').onclick=()=>goMap();$('#parent').onclick=()=>goMap('map',area,{open:[active.g],x:0,y:0});
 function restoreRoute(){
  all('dialog[open]').forEach(d=>d.close());const st=history.state||{};
- drawer.classList.remove('standalone');
+ resetSplit();
  const [path,query]=location.hash.slice(1).split('?');
  const [page,original,focus='']=path.split('/'),id=canonicalPoint(original);
  choices=st.choices||{};lastMap=st.lastMap||{};area=st.area||'channel';

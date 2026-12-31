@@ -12,23 +12,51 @@ const initialProposals={
 };
 const drawer=$('#drawer'),drawerBody=$('#drawerBody'),solutions=$('#solutions');
 const drawerGrip=$('#drawerGrip');
-let drawerDrag=null;
+const splitButton=$('#proposalPage');
+const isSplit=()=>document.body.classList.contains('split');
+let drawerDrag=null,overlayWidth=50,splitWidth=50;
 function setDrawerWidth(percent){
- const width=Math.max(50,Math.min(90,percent));
- drawer.style.setProperty('--drawer-width',width+'vw');
+ const split=isSplit();
+ // 分栏时为两侧留出阅读空间，小屏按比例限制拖动范围。
+ const min=split?Math.min(44,Math.ceil(30000/innerWidth)):50,max=split?100-min:90;
+ const width=Math.max(min,Math.min(max,percent));
+ if(split){
+  splitWidth=width;
+  document.body.style.setProperty('--split-width',width+'vw');
+ }else{
+  overlayWidth=width;
+  drawer.style.setProperty('--drawer-width',width+'vw');
+ }
+ drawerGrip.setAttribute('aria-valuemin',min);
+ drawerGrip.setAttribute('aria-valuemax',max);
  drawerGrip.setAttribute('aria-valuenow',Math.round(width));
  drawerGrip.setAttribute('aria-valuetext',Math.round(width)+'%');
 }
+window.addEventListener('resize',()=>{if(isSplit())setDrawerWidth(splitWidth)});
 drawerGrip.onpointerdown=e=>{
  if(e.button!==0||!e.isPrimary||drawerDrag)return;
+ // 避免分隔线下方的截图启动原生拖放，打断指针捕获。
+ e.preventDefault();
+ drawerGrip.focus({preventScroll:true});
  drawerGrip.setPointerCapture(e.pointerId);
  drawerDrag={id:e.pointerId,offset:e.clientX-drawer.getBoundingClientRect().left};
  drawerGrip.classList.add('dragging');
 };
-drawerGrip.onpointermove=e=>{
+document.addEventListener('dragstart',e=>{if(drawerDrag)e.preventDefault()},true);
+function resizeDrawer(e){
  if(drawerDrag?.id!==e.pointerId)return;
  setDrawerWidth(100*(1-(e.clientX-drawerDrag.offset)/innerWidth));
+}
+drawerGrip.onpointermove=e=>{
+ if(e.buttons&1)resizeDrawer(e);
+ else if(drawerDrag?.id===e.pointerId)stopDrawerDrag();
 };
+drawerGrip.onpointerup=e=>{
+ if(drawerDrag?.id!==e.pointerId)return;
+ resizeDrawer(e);
+ stopDrawerDrag();
+};
+drawerGrip.onpointercancel=stopDrawerDrag;
 function stopDrawerDrag(){
  drawerDrag=null;
  drawerGrip.classList.remove('dragging');
@@ -37,25 +65,49 @@ drawerGrip.onlostpointercapture=stopDrawerDrag;
 drawerGrip.ondblclick=()=>setDrawerWidth(50);
 drawerGrip.onkeydown=e=>{
  const width=Number(drawerGrip.getAttribute('aria-valuenow'));
- const sizes={ArrowLeft:width+5,ArrowRight:width-5,Home:50,End:90};
+ const sizes={ArrowLeft:width+5,ArrowRight:width-5,Home:0,End:100};
  if(!Object.hasOwn(sizes,e.key))return;
  e.preventDefault();setDrawerWidth(sizes[e.key]);
 };
 let proposalKey='',proposalCode='',proposalTarget='';
-const proposalURL=()=>'#proposal/'+proposalKey;
-$('#proposalPage').onclick=()=>{
- const tab=window.open(proposalURL(),'_blank');
- if(!tab){toast('浏览器未能打开新标签页，请允许此站点打开新窗口');return}
- tab.opener=null;
+function setSplit(enabled){
+ stopDrawerDrag();
+ document.body.classList.toggle('split',enabled);
+ if(!enabled)document.body.style.removeProperty('--split-width');
+ splitButton.title=enabled?'切换为浮层':'切换为左右分栏';
+ splitButton.setAttribute('aria-label',splitButton.title);
+ splitButton.setAttribute('aria-pressed',String(enabled));
+ setDrawerWidth(enabled?splitWidth:overlayWidth);
+}
+function resetSplit(){
+ if(isSplit())setSplit(false);
+ splitWidth=50;
+}
+splitButton.onclick=()=>{
+ hideMenu();
+ const scroll=drawerBody.scrollTop,split=!isSplit();
+ // 复用同一个对话框及其内容。分栏时解除模态，左侧页面可独立操作。
  drawer.close();
+ setSplit(split);
+ if(split)drawer.show();else drawer.showModal();
+ splitButton.focus({preventScroll:true});
+ drawerBody.scrollTop=scroll;
 };
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!e.defaultPrevented&&isSplit()&&drawer.open&&!$('dialog:modal'))drawer.close();
+});
 function showProposalPage(code,key){
  if(!Object.hasOwn(issues,code))return false;
  const valid=isAsset(code)?assetBranches(code).includes(key):Object.hasOwn(paths,key)&&pathIssues(key).includes(code);
  if(!valid)return false;
- active=null;pathId=null;issueFocus=code;
- selectPage('proposal');
- drawer.classList.add('standalone');
+ // 兼容已分享的独立页链接，同时还原左侧对应的资产或流程。
+ if(isAsset(code))showPoint(key,false,false,0,null,code);
+ else{
+  history.replaceState(history.state,'','#flow/'+key+'/'+code);
+  showFlow(key,code,false);
+ }
+ overlayWidth=50;
+ setSplit(true);
  openProposal(code,key);
  return true;
 }
@@ -69,8 +121,7 @@ function platformCount(){
  return new Set(rows.map(row=>row.id)).size;
 }
 $('#currentStyles').onclick=()=>{
- drawer.close();
- drawer.classList.remove('standalone');
+ if(!isSplit())drawer.close();
  if(!isAsset(proposalCode)){
   if(pathId!==proposalTarget)showFlow(proposalTarget,proposalCode);
   return;
@@ -109,23 +160,19 @@ function openProposal(code,key){
  }else title.textContent=paths[key].name;
  $('#currentStyles').textContent='平台现状（收录'+platformCount()+'）';
  renderProposals();
- if(drawer.classList.contains('standalone')){
-  history.replaceState(history.state,'',proposalURL());
-  document.title=title.textContent+' · 设计提案 · P-'+code;
-  if(!drawer.open){
-   drawer.show();
-   title.tabIndex=-1;title.focus({preventScroll:true});
-  }
- }else if(!drawer.open){setDrawerWidth(50);drawer.showModal()}
+ if(!drawer.open){
+  if(isSplit())drawer.show();
+  else{setDrawerWidth(50);drawer.showModal()}
+ }
  drawerBody.scrollTop=0;
 }
 drawer.onclose=()=>{
  if(drawer.open)return;
- stopDrawerDrag();
+ stopDrawerDrag();resetSplit();
  if(drawer.contains(menu))hideMenu();
  cleanImages(solutions);
 };
-drawer.onclick=e=>{if(e.target===drawer&&e.clientX<drawer.getBoundingClientRect().left)drawer.close()};
+drawer.onclick=e=>{if(!isSplit()&&e.target===drawer&&e.clientX<drawer.getBoundingClientRect().left)drawer.close()};
 function showNote(element,row){element.textContent=row.note}
 function proposalPictures(article,row){
  for(const id of row.images){

@@ -148,13 +148,6 @@ summary{cursor:pointer}
 #drawerIssue .badge,#drawer .close{flex:none}
 #drawer .close,#proposalPage{display:grid;place-items:center;flex:none;width:32px;height:32px;padding:0}
 #proposalPage:hover,#proposalPage:focus-visible{color:var(--green)}
-#drawer.standalone[open]{width:100%;max-width:none;border:0;border-radius:0;box-shadow:none;animation:none;--gutter:max(5vw,(100vw - 1440px)/2)}
-#drawer.standalone :is(#drawerGrip,#proposalPage,.close){display:none}
-#drawer.standalone>.dialogHead,#drawer.standalone #drawerBody{padding-inline:var(--gutter)}
-#drawer.standalone #drawerBody{padding-top:clamp(22px,3vw,48px);padding-bottom:72px}
-#drawer.standalone .proposalNote{max-width:76em}
-#drawerTitle:focus{outline:none}
-body:has(#drawer.standalone[open])>header{display:none}
 #drawerBody{overflow:auto;overscroll-behavior:contain;flex:1;scrollbar-width:thin;padding:22px 28px 40px;scrollbar-color:var(--border) transparent}
 #drawerTitle{font-size:32px;line-height:1.35;font-weight:700;color:var(--fg);overflow-wrap:anywhere}
 #drawerTitle button{max-width:100%;display:inline-flex;align-items:center;padding:0;gap:8px;background:transparent;font:inherit;color:inherit;text-align:left}
@@ -235,6 +228,78 @@ body:has(#drawer.standalone[open])>header{display:none}
  #mapViews{top:48px}
  #dictionary{top:60px}
  #strip{padding-block:8px}
+}
+
+/* 同窗分栏。宽度由分隔线统一控制，左右内容各按自己的容器排版。 */
+body.split{--head:88px;--pad:clamp(12px,(100vw - var(--split-width)) * .035,30px)}
+.split header{width:calc(100% - var(--split-width));container:bar / inline-size;gap:12px}
+.split :is(#detail,#journey){right:var(--split-width);container:original / inline-size;display:flex;flex-direction:column}
+.split #feed{flex:1;min-height:0;height:auto;overscroll-behavior:contain;margin-right:10px;padding-right:calc(var(--pad) - 10px)}
+.split #cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr))}
+.split .titlebar{flex-wrap:wrap;height:auto;min-height:78px;padding-block:16px}
+.split #strip .flowCard{width:min(100%,clamp(218px,42cqi,280px));min-height:0}
+.split #journey nav,.split #detail nav{flex-wrap:nowrap;overflow:auto;gap:10px;min-height:38px;overscroll-behavior:contain}
+.split nav>*{flex:none}
+.split #drawer[open]{width:var(--split-width);max-width:none;overflow:visible;border:0;border-left:1px solid var(--border);border-radius:0;box-shadow:none;animation:none;z-index:2}
+.split #drawerGrip{display:grid;left:-10px}
+.split #drawerGrip:before{left:8px}
+.split #drawerGrip:after{box-shadow:0 0 0 3px var(--panel)}
+.split #proposalPage{color:var(--green);background:rgb(87 194 156 / 12%)}
+.split #proposalPage:hover{background:rgb(87 194 156 / 23%)}
+.split>#menu{min-width:min(164px,100vw - var(--split-width) - 16px);max-width:calc(100vw - var(--split-width) - 16px)}
+.split #drawer #menu{min-width:min(164px,var(--split-width) - 16px);max-width:calc(var(--split-width) - 16px)}
+@container bar (max-width:920px){
+ .split #legend>span{display:none}
+ .split header h1{font-size:22px;line-height:1.25}
+ .split .updated{margin-top:5px}
+ .split .logo{width:42px;height:42px;border-radius:12px}
+}
+@container bar (max-width:565px){
+ .split #archive span,.split #codes b{display:none}
+ .split header h1{font-size:18px}
+ .split .updated{font-size:11px}
+}
+@container bar (max-width:415px){
+ .split .logo,.split #legend{display:none}
+ .split header>button{margin-left:auto;padding:5px}
+ .split header h1{font-size:16px}
+}
+@container bar (max-width:265px){
+ .split header h1{font-size:14px}
+ .split .updated{display:none}
+}
+@container original (max-width:615px){
+ .split #point{font-size:24px}
+ .split #assetLinks{order:3;width:100%;margin-left:0;gap:5px}
+ .split #cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .split nav{font-size:12px}
+ .split #strip{padding-block:16px}
+}
+@container original (max-width:365px){
+ .split #cards{grid-template-columns:minmax(0,1fr)}
+ .split #point{font-size:20px;gap:4px}
+ .split #switch{font-size:12px;min-height:32px}
+ .split .titlebar{gap:6px;min-height:0}
+ .split .filterRow{gap:4px}
+ .split .filterRow button{padding:6px 8px;font-size:12px}
+ .split .cardHead,.split .cardFoot{padding:8px;gap:4px;font-size:13px;flex-wrap:wrap}
+ .split .cardFoot .badge{font-size:11px;padding:5px}
+ .split .stageCode{padding-inline:4px;min-width:0}
+}
+@container original (max-width:245px){
+ .split .proposalLinks .badge{font-size:10px;padding:5px 4px;gap:2px}
+ .split #switch{margin-left:0;font-size:11px;padding:0}
+ .split #point{font-size:18px}
+}
+@container proposal (max-width:315px){
+ .split #drawer>.dialogHead{gap:2px;padding:12px 8px 12px 14px}
+ .split #drawerIssue{font-size:12px}
+ .split #drawerBody{padding:16px 12px 30px}
+ .split #drawerTitle{font-size:21px}
+ .split #currentStyles{font-size:13px}
+ .split #solutions h3{font-size:16px;gap:6px;flex-wrap:wrap}
+ .split #solutions h3 span{flex:1;min-width:min(6em,80%)}
+ .split #solutions .proposalNote{margin-left:0}
 }
 /* 公开浏览页 */
 .logo{height:54px;width:54px;flex:none;border-radius:15px;background:#8cdfbf;color:#15392f}
